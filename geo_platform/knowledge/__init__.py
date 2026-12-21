@@ -1,0 +1,46 @@
+"""企业实体、事实历史和信息资产的冻结契约。"""
+
+from .access import AssetModificationDenied, require_editable_asset
+from .contracts import (
+    AssetControl,
+    AssetKind,
+    AssetVersion,
+    Entity,
+    EntityAction,
+    EntityAlias,
+    EntityCatalog,
+    EntityFact,
+    EntityKind,
+    EntityMeasurementPlan,
+    EntityOptimizationTask,
+    EntityRelation,
+    EntityRelationType,
+    FactEvidence,
+    InformationAsset,
+    IntentCluster,
+    IntentType,
+    KnowledgeSnapshot,
+)
+
+__all__ = [
+    "AssetControl",
+    "AssetKind",
+    "AssetModificationDenied",
+    "AssetVersion",
+    "Entity",
+    "EntityAction",
+    "EntityAlias",
+    "EntityCatalog",
+    "EntityFact",
+    "EntityKind",
+    "EntityMeasurementPlan",
+    "EntityOptimizationTask",
+    "EntityRelation",
+    "EntityRelationType",
+    "FactEvidence",
+    "InformationAsset",
+    "IntentCluster",
+    "IntentType",
+    "KnowledgeSnapshot",
+    "require_editable_asset",
+]

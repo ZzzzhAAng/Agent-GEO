@@ -1,0 +1,5 @@
+# Runtime dependencies used by geo_platform and its core tests.
+pydantic>=2.0
+beautifulsoup4>=4.11.0
+openai>=1.0.0
+langchain-core>=0.1.0

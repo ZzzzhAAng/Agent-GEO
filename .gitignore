@@ -1,0 +1,75 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Environments and editors
+.venv/
+venv/
+env/
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Logs, caches and secrets
+*.log
+.cache/
+cache/
+.env
+.env.*
+.env.local
+*.key
+*.pem
+credentials.json
+API keys
+API keys.*
+
+# Local-only research stack and generated assets.  They remain available
+# in the original main branch and in this working tree, but are not part of
+# the collaborator core branch.
+/geo_agent/
+/autogeo/
+/attr_evaluator/
+/optimizers/
+/query_generator/
+/utils/
+/data/
+/experiments/
+/configs_ablation/
+/processed_dedup/
+/sample_50.parquet
+/openai_client.py
+/optimization_config*.yaml
+/outputs/
+/cw22_search_dataset/
+/AgentGEO.pdf
+GEO_Agent_204_with_queries.parquet
+.local/
+
+# Only one development plan and the core test suite are tracked.
+/docs/*
+!/docs/development-plan.md
+/tests/*
+!/tests/__init__.py
+!/tests/unit/
+/tests/unit/*
+!/tests/unit/__init__.py
+!/tests/unit/test_core_models.py
+!/tests/unit/test_llm.py
+!/tests/unit/test_entity_contracts.py
+!/tests/unit/test_dependency_direction.py
+!/tests/unit/test_strategy_planning_agent.py
+!/tests/unit/test_decision_agent.py
+
+# Only the explicit question-generation CLI is kept from the old scripts.
+/scripts/*
+!/scripts/generate_question_set.py
