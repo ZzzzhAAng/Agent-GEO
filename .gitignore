@@ -39,7 +39,7 @@ API keys.*
 
 # Only one development plan and the core test suite are tracked.
 /docs/*
-!/docs/development-plan.md
+!/development-plan.md
 /tests/*
 !/tests/__init__.py
 !/tests/unit/
