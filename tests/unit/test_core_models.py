@@ -6,7 +6,7 @@ from datetime import date, datetime, timezone
 
 from pydantic import ValidationError
 
-from geo_platform.core import (
+from agentgeo.core import (
     ALLOWED_TOOLS,
     BASELINE_METRICS,
     PROTOCOL_VERSION,

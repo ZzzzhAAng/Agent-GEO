@@ -41,10 +41,10 @@ class DependencyDirectionTests(unittest.TestCase):
         self.assertEqual(violations, [], "发现禁止的依赖方向")
 
     def test_platform_does_not_import_legacy_or_experiment_code(self):
-        self.assert_no_imports(["geo_platform"], LEGACY_OR_LOCAL_PACKAGES)
+        self.assert_no_imports(["agentgeo"], LEGACY_OR_LOCAL_PACKAGES)
 
     def test_platform_does_not_import_caller_scripts_or_test_code(self):
-        self.assert_no_imports(["geo_platform"], {"scripts", "tests", "experiments"})
+        self.assert_no_imports(["agentgeo"], {"scripts", "tests", "experiments"})
 
 
 if __name__ == "__main__":

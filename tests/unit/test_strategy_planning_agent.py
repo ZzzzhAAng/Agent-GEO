@@ -7,7 +7,7 @@ import json
 import unittest
 from datetime import datetime, timezone
 
-from geo_platform.agents import (
+from agentgeo.agents import (
     AgentTask,
     AgentType,
     DiagnosisDecision,
@@ -18,8 +18,8 @@ from geo_platform.agents import (
     StrategyPlanningAgent,
     TaskStatus,
 )
-from geo_platform.agents.base import AgentOutputError
-from geo_platform.core import (
+from agentgeo.agents.base import AgentOutputError
+from agentgeo.core import (
     ALLOWED_TOOLS,
     BudgetLimits,
     Fact,
@@ -27,7 +27,7 @@ from geo_platform.core import (
     FactVisibility,
     TokenUsage,
 )
-from geo_platform.llm import BudgetTracker, ChatResponse
+from agentgeo.llm import BudgetTracker, ChatResponse
 
 
 def budget(max_model_calls: int = 20) -> BudgetTracker:
@@ -322,7 +322,7 @@ class StrategyPlanningAgentTests(unittest.TestCase):
         self.assertEqual(len(plan.deferred_query_ids), 5)
 
     def test_task_graph_routes_strategy_planning(self):
-        from geo_platform.agents.task_graph import ExecutionContext
+        from agentgeo.agents.task_graph import ExecutionContext
 
         context = ExecutionContext()
         context.put("hypotheses", self.hypotheses)

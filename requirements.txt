@@ -1,4 +1,4 @@
-# Runtime dependencies used by geo_platform and its core tests.
+# Runtime dependencies used by agentgeo and its core tests.
 pydantic>=2.0
 beautifulsoup4>=4.11.0
 openai>=1.0.0

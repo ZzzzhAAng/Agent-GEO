@@ -8,7 +8,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from geo_platform.core import (
+from agentgeo.core import (
     BudgetLimits,
     CompetitorSnapshot,
     ContentVersion,
@@ -16,7 +16,7 @@ from geo_platform.core import (
     OptimizationTask,
     QueryItem,
 )
-from geo_platform.llm import (
+from agentgeo.llm import (
     BudgetExceeded,
     BudgetTracker,
     ChatMessage,

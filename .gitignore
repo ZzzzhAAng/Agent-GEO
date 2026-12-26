@@ -32,26 +32,3 @@ cache/
 credentials.json
 API keys
 API keys.*
-
-# Local data and local-only config.
-/data/
-/optimization_config*.yaml
-
-# Only one development plan and the core test suite are tracked.
-/docs/*
-!/development-plan.md
-/tests/*
-!/tests/__init__.py
-!/tests/unit/
-/tests/unit/*
-!/tests/unit/__init__.py
-!/tests/unit/test_core_models.py
-!/tests/unit/test_llm.py
-!/tests/unit/test_entity_contracts.py
-!/tests/unit/test_dependency_direction.py
-!/tests/unit/test_strategy_planning_agent.py
-!/tests/unit/test_decision_agent.py
-
-# Only the explicit question-generation CLI is kept.
-/scripts/*
-!/scripts/generate_question_set.py

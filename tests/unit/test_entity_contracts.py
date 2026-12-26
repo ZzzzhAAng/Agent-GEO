@@ -5,14 +5,14 @@ from datetime import date, datetime, timezone
 
 from pydantic import ValidationError
 
-from geo_platform.core import (
+from agentgeo.core import (
     BudgetLimits,
     Fact,
     FactReviewStatus,
     FactVisibility,
     QueryItem,
 )
-from geo_platform.knowledge import (
+from agentgeo.knowledge import (
     AssetControl,
     AssetKind,
     AssetModificationDenied,

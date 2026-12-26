@@ -5,7 +5,7 @@ import asyncio
 import json
 import unittest
 
-from geo_platform.agents import (
+from agentgeo.agents import (
     AgentTask,
     AgentType,
     ComparisonAnalysis,
@@ -18,9 +18,9 @@ from geo_platform.agents import (
     SimpleTaskExecutor,
     TaskStatus,
 )
-from geo_platform.agents.base import AgentOutputError
-from geo_platform.core import BudgetLimits, TokenUsage
-from geo_platform.llm import BudgetTracker, ChatResponse
+from agentgeo.agents.base import AgentOutputError
+from agentgeo.core import BudgetLimits, TokenUsage
+from agentgeo.llm import BudgetTracker, ChatResponse
 
 
 def budget(max_model_calls: int = 20) -> BudgetTracker:
@@ -280,7 +280,7 @@ class DecisionAgentTests(unittest.TestCase):
         )
 
     def test_task_graph_routes_decision(self):
-        from geo_platform.agents.task_graph import ExecutionContext
+        from agentgeo.agents.task_graph import ExecutionContext
 
         context = ExecutionContext()
         context.put("decision_input", r4_input())

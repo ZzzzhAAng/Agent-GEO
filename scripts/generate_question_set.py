@@ -1,6 +1,6 @@
 """Generate an LLM question-set candidate that still needs human review.
 
-The library API lives in ``geo_platform.entity_factory.question_generator_llm``.
+The library API lives in ``agentgeo.entity_factory.question_generator_llm``.
 All paths, credentials and industry context are explicit CLI arguments; this
 entry point does not read the local experiment workspace or a default API-key
 file.
@@ -16,8 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from geo_platform.entity_factory.contracts import EntityProfile
-from geo_platform.entity_factory.question_generator_llm import (
+from agentgeo.entity_factory.contracts import EntityProfile
+from agentgeo.entity_factory.question_generator_llm import (
     DEFAULT_MODEL,
     build_deepseek_model,
     generate_question_set_with_llm,
