@@ -1,42 +1,36 @@
 """M4 项目任务服务。
 
-所有状态变化写审计；计划冻结后不可变更。开发侧视图只返回开发题，
+所有状态变化写审计，预算修订保留原计划摘要。开发侧视图只返回开发题，
 隐藏验证题留在计划中，不进入优化上下文。
 """
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any
+from functools import wraps
 
-from agentgeo.core import sha256_text
+from agentgeo.core import BudgetLimits, sha256_text
 
+from . import accounting
+from .audit import append_event, apply_transition
+from .checkpoint import apply_checkpoint
 from .contracts import (
-    AuditEvent,
     BudgetUsage,
     DevelopmentTaskView,
     FrozenTaskPlan,
+    MeasurementBudget,
     ProjectTaskState,
     TaskDocument,
     TaskPlan,
     TaskRecord,
     VisibilityQueryPlan,
-    MeasurementBudget,
 )
 from .state_machine import (
     CORE_TRANSITIONS,
     PAUSABLE_STATES,
-    TERMINAL_STATES,
-    can_transition,
+    TaskBudgetExceeded as TaskBudgetExceeded,
+    TaskTransitionError,
 )
 from .store import ProjectTaskStore
-
-
-class TaskTransitionError(ValueError):
-    pass
-
-
-class TaskBudgetExceeded(TaskTransitionError):
-    pass
 
 
 def _utc(value: datetime | None) -> datetime:
@@ -46,76 +40,30 @@ def _utc(value: datetime | None) -> datetime:
     return now
 
 
+def _atomic(method):
+    """同一任务的读取、校验、更新和一次性保存均在锁内完成。"""
+    @wraps(method)
+    def mutate(self, *args, **kwargs):
+        task_id = args[0] if args else kwargs["task_id"]
+        with self.store.transaction(task_id):
+            updated = method(self, *args, **kwargs)
+            self.store.save(updated)
+            return updated
+    return mutate
+
+
 class ProjectTaskService:
     def __init__(self, store: ProjectTaskStore):
         self.store = store
 
-    def _append(
-        self,
-        document: TaskDocument,
-        *,
-        actor: str,
-        action: str,
-        from_state: ProjectTaskState | None,
-        to_state: ProjectTaskState,
-        at: datetime,
-        note: str = "",
-        details: dict[str, str] | None = None,
-        task: TaskRecord | None = None,
-    ) -> TaskDocument:
-        sequence = len(document.events) + 1
-        event_id = "evt-" + sha256_text(
-            f"{document.task.task_id}:{sequence}:{action}:{at.isoformat()}"
-        )[:16]
-        event = AuditEvent(
-            sequence=sequence,
-            event_id=event_id,
-            at=at,
-            actor=actor,
-            action=action,
-            from_state=from_state,
-            to_state=to_state,
-            note=note,
-            details=details or {},
-        )
-        return TaskDocument(
-            schema_version=document.schema_version,
-            task=task or document.task,
-            events=(*document.events, event),
-        )
-
-    def _update(
-        self,
-        document: TaskDocument,
-        *,
-        state: ProjectTaskState,
-        at: datetime,
-        paused_from_state: ProjectTaskState | None = None,
-        usage: BudgetUsage | None = None,
-        channel_verified: bool | None = None,
-    ) -> TaskRecord:
-        current = document.task
-        return TaskRecord(
-            **{
-                **current.model_dump(),
-                "state": state,
-                "paused_from_state": paused_from_state,
-                "usage": usage if usage is not None else current.usage,
-                "channel_verified": (
-                    channel_verified
-                    if channel_verified is not None
-                    else current.channel_verified
-                ),
-                "updated_at": at,
-            }
-        )
-
+    @_atomic
     def create_task(
         self,
         *,
         task_id: str,
         plan: TaskPlan,
         actor: str,
+        entity_scope: str | None = None,
         now: datetime | None = None,
     ) -> TaskDocument:
         if not actor.strip():
@@ -133,8 +81,12 @@ class ProjectTaskService:
             created_at=at,
             updated_at=at,
         )
-        document = TaskDocument(events=(), task=task)
-        document = self._append(
+        if plan.entity_scope_sha256 != (sha256_text(entity_scope) if entity_scope else None):
+            raise TaskTransitionError("实体范围与计划绑定不一致")
+        document = TaskDocument(
+            events=(), task=task, artifacts={"scope": entity_scope} if entity_scope else {},
+        )
+        document = append_event(
             document,
             actor=actor,
             action="task_created",
@@ -144,7 +96,7 @@ class ProjectTaskService:
             note="由企业和产品入口创建；目标网页不是必填",
             details={"plan_id": plan.plan_id, "channel": plan.channel.channel_id},
         )
-        document = self._append(
+        return append_event(
             document,
             actor=actor,
             action="plan_frozen",
@@ -154,48 +106,11 @@ class ProjectTaskService:
             note="冻结问题计划、渠道引用、指标和预算",
             details={"plan_sha256": frozen.plan_sha256},
         )
-        self.store.save(document)
-        return document
 
     def load(self, task_id: str) -> TaskDocument:
         return self.store.load(task_id)
 
-    def _save_transition(
-        self,
-        document: TaskDocument,
-        *,
-        target: ProjectTaskState,
-        actor: str,
-        at: datetime,
-        action: str,
-        note: str = "",
-        details: dict[str, str] | None = None,
-        paused_from_state: ProjectTaskState | None = None,
-        usage: BudgetUsage | None = None,
-        channel_verified: bool | None = None,
-    ) -> TaskDocument:
-        task = self._update(
-            document,
-            state=target,
-            at=at,
-            paused_from_state=paused_from_state,
-            usage=usage,
-            channel_verified=channel_verified,
-        )
-        updated = self._append(
-            document,
-            actor=actor,
-            action=action,
-            from_state=document.task.state,
-            to_state=target,
-            at=at,
-            note=note,
-            details=details,
-            task=task,
-        )
-        self.store.save(updated)
-        return updated
-
+    @_atomic
     def approve(
         self,
         task_id: str,
@@ -209,7 +124,7 @@ class ProjectTaskService:
             raise TaskTransitionError("只有 draft 任务可以批准")
         if not actor.strip():
             raise ValueError("actor 不能为空")
-        return self._save_transition(
+        return apply_transition(
             document,
             target=ProjectTaskState.APPROVED,
             actor=actor,
@@ -218,6 +133,7 @@ class ProjectTaskService:
             note=note or "冻结计划获批",
         )
 
+    @_atomic
     def transition(
         self,
         task_id: str,
@@ -229,6 +145,12 @@ class ProjectTaskService:
     ) -> TaskDocument:
         document = self.load(task_id)
         current = document.task.state
+        if document.task.plan.plan.entity_scope_sha256 or target in {
+            ProjectTaskState.APPROVED, ProjectTaskState.LIVE_VERIFIED,
+            ProjectTaskState.WAITING_RETEST, ProjectTaskState.REMEASURING,
+            ProjectTaskState.DIAGNOSING,
+        }:
+            raise TaskTransitionError("该转换需要专用审批或有凭据的企业流程")
         if target not in CORE_TRANSITIONS.get(current, frozenset()):
             raise TaskTransitionError(
                 f"不允许状态转换：{current.value} -> {target.value}"
@@ -241,7 +163,7 @@ class ProjectTaskService:
             )
         if current == ProjectTaskState.PAUSED:
             raise TaskTransitionError("暂停状态必须先恢复")
-        return self._save_transition(
+        return apply_transition(
             document,
             target=target,
             actor=actor,
@@ -251,6 +173,7 @@ class ProjectTaskService:
             details={"from_state": current.value, "to_state": target.value},
         )
 
+    @_atomic
     def pause(
         self,
         task_id: str,
@@ -267,7 +190,7 @@ class ProjectTaskService:
             )
         if not actor.strip():
             raise ValueError("actor 不能为空")
-        return self._save_transition(
+        return apply_transition(
             document,
             target=ProjectTaskState.PAUSED,
             actor=actor,
@@ -277,6 +200,7 @@ class ProjectTaskService:
             note=note,
         )
 
+    @_atomic
     def resume(
         self,
         task_id: str,
@@ -293,7 +217,7 @@ class ProjectTaskService:
             raise TaskTransitionError("暂停任务缺少暂停前状态")
         if not actor.strip():
             raise ValueError("actor 不能为空")
-        return self._save_transition(
+        return apply_transition(
             document,
             target=previous,
             actor=actor,
@@ -303,6 +227,7 @@ class ProjectTaskService:
             paused_from_state=None,
         )
 
+    @_atomic
     def cancel(
         self,
         task_id: str,
@@ -317,7 +242,7 @@ class ProjectTaskService:
             raise TaskTransitionError(f"当前状态 {current.value} 不能取消")
         if not actor.strip():
             raise ValueError("actor 不能为空")
-        return self._save_transition(
+        return apply_transition(
             document,
             target=ProjectTaskState.CANCELLED,
             actor=actor,
@@ -327,6 +252,7 @@ class ProjectTaskService:
             paused_from_state=None,
         )
 
+    @_atomic
     def amend_budget(
         self,
         task_id: str,
@@ -337,65 +263,12 @@ class ProjectTaskService:
         now: datetime | None = None,
         expected_plan_sha256: str | None = None,
     ) -> TaskDocument:
-        """在进入 measuring 前按审计记录修订资源限额，保留旧哈希。"""
-        document = self.load(task_id)
-        if document.task.state not in {
-            ProjectTaskState.DRAFT,
-            ProjectTaskState.APPROVED,
-            ProjectTaskState.ANALYZED,
-        }:
-            raise TaskTransitionError(
-                "只能在 draft、approved 或 analyzed 状态修订预算"
-            )
-        if not actor.strip() or not reason.strip():
-            raise ValueError("预算修订必须提供 actor 和 reason")
-        if (
-            expected_plan_sha256 is not None
-            and expected_plan_sha256 != document.task.plan.plan_sha256
-        ):
-            raise TaskTransitionError("任务计划哈希已变化，拒绝预算修订")
-        old_plan = document.task.plan.plan
-        old_sha = document.task.plan.plan_sha256
-        try:
-            next_version = str(int(old_plan.plan_version) + 1)
-        except ValueError:
-            next_version = old_plan.plan_version + "-budget"
-        new_plan = TaskPlan.model_validate(
-            {
-                **old_plan.model_dump(),
-                "plan_version": next_version,
-                "budget": budget.model_dump(mode="json"),
-            }
+        return accounting.amend_budget(
+            self.load(task_id), budget=budget, actor=actor, reason=reason,
+            at=_utc(now), expected_plan_sha256=expected_plan_sha256,
         )
-        new_frozen = FrozenTaskPlan.freeze(new_plan, frozen_at=_utc(now))
-        task = TaskRecord(
-            **{
-                **document.task.model_dump(),
-                "plan": new_frozen,
-                "updated_at": _utc(now),
-            }
-        )
-        updated = self._append(
-            document,
-            actor=actor,
-            action="budget_amended",
-            from_state=document.task.state,
-            to_state=document.task.state,
-            at=_utc(now),
-            note=reason,
-            details={
-                "old_plan_sha256": old_sha,
-                "new_plan_sha256": new_frozen.plan_sha256,
-                "old_max_tokens": str(old_plan.budget.max_tokens),
-                "new_max_tokens": str(budget.max_tokens),
-                "old_max_web_searches": str(old_plan.budget.max_web_searches),
-                "new_max_web_searches": str(budget.max_web_searches),
-            },
-            task=task,
-        )
-        self.store.save(updated)
-        return updated
 
+    @_atomic
     def record_usage(
         self,
         task_id: str,
@@ -405,45 +278,11 @@ class ProjectTaskService:
         now: datetime | None = None,
         note: str = "",
     ) -> TaskDocument:
-        document = self.load(task_id)
-        current = document.task.state
-        if current in TERMINAL_STATES or current == ProjectTaskState.PAUSED:
-            raise TaskTransitionError(
-                f"当前状态 {current.value} 不接受新增用量"
-            )
-        if not actor.strip():
-            raise ValueError("actor 不能为空")
-        usage = document.task.usage.add(delta)
-        at = _utc(now)
-        details = {
-            "model_calls": str(usage.model_calls),
-            "prompt_tokens": str(usage.prompt_tokens),
-            "completion_tokens": str(usage.completion_tokens),
-            "web_searches": str(usage.web_searches),
-            "cost_cny": str(usage.cost_cny),
-        }
-        if usage.exceeds(document.task.plan.plan.budget):
-            return self._save_transition(
-                document,
-                target=ProjectTaskState.BUDGET_EXHAUSTED,
-                actor=actor,
-                at=at,
-                action="budget_exhausted",
-                note=note or "用量超过冻结预算，停止派发",
-                details=details,
-                usage=usage,
-            )
-        return self._save_transition(
-            document,
-            target=current,
-            actor=actor,
-            at=at,
-            action="usage_recorded",
-            note=note,
-            details=details,
-            usage=usage,
+        return accounting.record_usage(
+            self.load(task_id), delta, actor=actor, at=_utc(now), note=note,
         )
 
+    @_atomic
     def mark_channel_verified(
         self,
         task_id: str,
@@ -461,26 +300,13 @@ class ProjectTaskService:
             raise ValueError("actor 不能为空")
         if document.task.channel_verified:
             raise TaskTransitionError("渠道已经验证")
-        at = _utc(now)
-        task = self._update(
-            document,
-            state=document.task.state,
-            at=at,
+        if document.task.state == ProjectTaskState.PAUSED:
+            raise TaskTransitionError("暂停状态必须先恢复")
+        return apply_transition(
+            document, target=document.task.state, actor=actor, at=_utc(now),
+            action="channel_verified", note=note, details={"probe_ref": probe_ref},
             channel_verified=True,
         )
-        updated = self._append(
-            document,
-            actor=actor,
-            action="channel_verified",
-            from_state=document.task.state,
-            to_state=document.task.state,
-            at=at,
-            note=note,
-            details={"probe_ref": probe_ref},
-            task=task,
-        )
-        self.store.save(updated)
-        return updated
 
     def development_view(self, task_id: str) -> DevelopmentTaskView:
         document = self.load(task_id)
@@ -508,4 +334,18 @@ class ProjectTaskService:
         return tuple(
             query.query_id
             for query in plan.hidden_validation_queries()
+        )
+
+    @_atomic
+    def commit_checkpoint(
+        self, task_id: str, *, sequence: int, target: ProjectTaskState, action: str,
+        entity_limits: BudgetLimits, actor: str = "enterprise-master",
+        artifacts: dict[str, str] | None = None, details: dict[str, str] | None = None,
+        usage: BudgetUsage | None = None,
+    ) -> TaskDocument:
+        """企业编排提交已授权的阶段结果，按原始派发序号核对并结算。"""
+        return apply_checkpoint(
+            self.load(task_id), sequence=sequence, target=target, action=action,
+            entity_limits=entity_limits, actor=actor, at=_utc(None),
+            artifacts=artifacts, details=details, usage=usage,
         )

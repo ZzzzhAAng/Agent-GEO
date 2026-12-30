@@ -1,39 +1,20 @@
-"""主 Agent 与四个子 Agent 的结构化契约。"""
+"""主 Agent 和五个子 Agent 的结构化契约。"""
 from __future__ import annotations
 
 from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from agentgeo.core import ContentVersion, SampleStatus
+from agentgeo import _compat_exports
+from agentgeo.core import VerificationDecision as VerificationDecision
+from agentgeo.core.protocols import FACT_MODEL_TOOLS, PageEditTool
 
 
 class _AgentModel(BaseModel):
     model_config = ConfigDict(
+        allow_inf_nan=False,
         extra="forbid", frozen=True, str_strip_whitespace=True
     )
-
-
-class AssessmentOutcome(_AgentModel):
-    status: SampleStatus
-    is_cited: bool = False
-    target_mentioned: bool = False
-    answer: str = ""
-    error: str = ""
-
-    @model_validator(mode="after")
-    def _validate_status(self) -> Self:
-        if self.status == SampleStatus.OK:
-            if not self.answer.strip():
-                raise ValueError("有效评估必须包含回答")
-            if self.error:
-                raise ValueError("有效评估不能包含错误")
-        else:
-            if not self.error.strip():
-                raise ValueError("失败评估必须包含错误原因")
-            if self.is_cited:
-                raise ValueError("失败评估不能计为引用")
-        return self
 
 
 class DiagnosisDecision(_AgentModel):
@@ -45,6 +26,20 @@ class DiagnosisDecision(_AgentModel):
     required_fact_ids: tuple[str, ...] = ()
     severity: Literal["low", "medium", "high", "critical"] = "medium"
 
+    def eligible_tools(self, allowed: frozenset[str]) -> frozenset[str]:
+        """单页规划和直接编辑共用同一诊断约束。没有依据时不能用排版代替补证。"""
+        if self.action != "edit":
+            return frozenset()
+        if self.root_cause == "STRUCTURAL_WEAKNESS":
+            return frozenset() if self.required_fact_ids else allowed.intersection({"structure_optimization"})
+        if not self.required_fact_ids:
+            return frozenset()
+        if self.root_cause == "BURIED_ANSWER":
+            return allowed.intersection({"bluf_optimization"})
+        if self.root_cause in {"MISSING_INFO", "SEMANTIC_IRRELEVANCE"}:
+            return allowed.intersection({"entity_injection"})
+        return allowed.intersection(FACT_MODEL_TOOLS)
+
     @model_validator(mode="after")
     def _validate_decision(self) -> Self:
         if len(set(self.required_fact_ids)) != len(self.required_fact_ids):
@@ -54,8 +49,18 @@ class DiagnosisDecision(_AgentModel):
         return self
 
 
+def _validate_tool_facts(tool: PageEditTool, fact_ids: tuple[str, ...]) -> None:
+    if len(set(fact_ids)) != len(fact_ids):
+        raise ValueError("fact_ids 不能重复")
+    if tool in FACT_MODEL_TOOLS:
+        if not fact_ids or any(not key for key in fact_ids):
+            raise ValueError("该工具必须指定有效的批准事实 ID")
+    elif fact_ids:
+        raise ValueError("结构工具不接收事实参数，fact_ids 必须为空")
+
+
 class ActionPlan(_AgentModel):
-    """M4 阶段由人工或规则给出的行动计划（策略规划 Agent 尚未实现）。
+    """单页编辑的执行计划，可由策略规划、人工或规则给出。
 
     它只记录"选哪个工具、用哪些批准事实、解决哪个缺口"；内容生成 Agent
     仍然只接收批准事实 ID，不能自行编造事实。
@@ -64,29 +69,14 @@ class ActionPlan(_AgentModel):
     plan_id: str = Field(min_length=1)
     query_id: str = Field(min_length=1)
     target_gap: str = Field(min_length=1)
-    selected_tool: Literal[
-        "entity_injection",
-        "bluf_optimization",
-        "structure_optimization",
-        "data_serialization",
-        "intent_realignment",
-    ]
+    selected_tool: PageEditTool
     fact_ids: tuple[str, ...] = ()
     priority: Literal["high", "medium", "low"] = "medium"
     expected_metrics: tuple[str, ...] = ()
 
     @model_validator(mode="after")
     def _validate_plan(self) -> Self:
-        if len(set(self.fact_ids)) != len(self.fact_ids):
-            raise ValueError("fact_ids 不能重复")
-        needs_facts = self.selected_tool in {
-            "entity_injection",
-            "bluf_optimization",
-        }
-        if needs_facts and not self.fact_ids:
-            raise ValueError("该工具必须至少指定一个批准事实")
-        if not needs_facts and self.fact_ids:
-            raise ValueError("该工具不接收事实参数，fact_ids 必须为空")
+        _validate_tool_facts(self.selected_tool, self.fact_ids)
         return self
 
 
@@ -214,7 +204,7 @@ class DecisionVerificationResult(_AgentModel):
 class DecisionThresholds(_AgentModel):
     """业务阈值：预注册的最小改善、成本和样本量要求。"""
 
-    min_improvement_pp: float = 0.0
+    min_improvement_pp: float = Field(default=0, ge=0)
     max_cost_cny: float | None = Field(default=None, ge=0)
     require_ci_excludes_zero: bool = True
     min_pairs: int = Field(default=1, ge=1)
@@ -238,11 +228,17 @@ class FailureAttribution(_AgentModel):
 class ComparisonAnalysis(_AgentModel):
     """候选 vs 基线的配对比较摘要（由确定性分析服务提供）。"""
 
-    baseline_name: str = "S1"
-    candidate_name: str = "S3_v2"
+    baseline_name: str = "baseline"
+    candidate_name: str = "candidate"
     metric: str = Field(min_length=1)
-    n_pairs: int = Field(ge=1)
-    mean_delta_pp: float
+    n_pairs: int = Field(ge=0)
+    higher_is_better: bool | None = None
+    pair_coverage: float = Field(default=1.0, ge=0, le=1)
+    regressed_count: int = Field(default=0, ge=0)
+    protection_failures: tuple[str, ...] = ()
+    # 缺测也会阻止采纳，但不能据此声称保护指标已退化。
+    protection_regressions: tuple[str, ...] = ()
+    mean_delta_pp: float | None
     ci95_low_pp: float | None = None
     ci95_high_pp: float | None = None
     improved_query_ids: tuple[str, ...] = ()
@@ -253,6 +249,10 @@ class ComparisonAnalysis(_AgentModel):
 
     @model_validator(mode="after")
     def _validate_ci(self) -> Self:
+        if not set(self.protection_regressions) <= set(self.protection_failures):
+            raise ValueError("退化指标必须属于未通过的保护指标")
+        if self.mean_delta_pp is None and self.evidence_status == "sufficient":
+            raise ValueError("无可比样本时不可标记为充分证据")
         if (self.ci95_low_pp is None) != (self.ci95_high_pp is None):
             raise ValueError("ci95_low_pp 与 ci95_high_pp 必须同时提供")
         if (
@@ -262,6 +262,24 @@ class ComparisonAnalysis(_AgentModel):
         ):
             raise ValueError("ci95_low_pp 不能大于 ci95_high_pp")
         return self
+
+    @property
+    def lower_is_better(self) -> bool:
+        return self.metric == "fact_error_rate" or self.higher_is_better is False
+
+    @property
+    def improvement_pp(self) -> float | None:
+        if self.mean_delta_pp is None:
+            return None
+        return -self.mean_delta_pp if self.lower_is_better else self.mean_delta_pp
+
+    @property
+    def improvement_interval(self) -> tuple[float, float] | None:
+        if self.ci95_low_pp is None or self.ci95_high_pp is None:
+            return None
+        if self.lower_is_better:
+            return -self.ci95_high_pp, -self.ci95_low_pp
+        return self.ci95_low_pp, self.ci95_high_pp
 
     @property
     def ci_includes_zero(self) -> bool | None:
@@ -302,130 +320,29 @@ class DecisionResult(_AgentModel):
 
 
 class ToolDecision(_AgentModel):
-    tool_name: Literal[
-        "entity_injection",
-        "bluf_optimization",
-        "structure_optimization",
-        "data_serialization",
-        "intent_realignment",
-    ]
+    tool_name: PageEditTool
     target_chunk_index: int = Field(ge=0)
     fact_ids: tuple[str, ...] = ()
     reasoning: str = Field(min_length=1)
 
     @model_validator(mode="after")
     def _validate_facts(self) -> Self:
-        if len(set(self.fact_ids)) != len(self.fact_ids):
-            raise ValueError("fact_ids 不能重复")
+        _validate_tool_facts(self.tool_name, self.fact_ids)
         return self
 
 
-class VerificationDecision(_AgentModel):
-    status: Literal["pass", "reject", "review"]
-    reasons: tuple[str, ...] = Field(min_length=1)
+__all__ = [
+    "ActionPlan", "AssessmentOutcome", "ComparisonAnalysis", "DecisionInput", "DecisionResult",
+    "DecisionThresholds", "DecisionVerificationResult", "DiagnosisDecision", "DiagnosisHypothesis",
+    "ExpectedMetric", "FailureAttribution", "IterativeOptimizationResult", "OptimizationResult",
+    "RankedAction", "RiskAssessment", "RoundDecision", "StrategyConstraints", "StrategyPlan",
+    "ToolDecision", "VerificationDecision", "VersionMetrics",
+]
 
-    @model_validator(mode="after")
-    def _validate_reasons(self) -> Self:
-        if any(not reason.strip() for reason in self.reasons):
-            raise ValueError("核验原因不能为空")
-        return self
-
-
-class OptimizationResult(_AgentModel):
-    task_id: str = Field(min_length=1)
-    query_id: str = Field(min_length=1)
-    status: Literal[
-        "no_change",
-        "needs_evidence",
-        "verified_edit",
-        "verification_rejected",
-        "verification_review",
-        "measurement_failed",
-        "agent_error",
-    ]
-    stop_reason: str = Field(min_length=1)
-    original_version: ContentVersion
-    selected_version: ContentVersion
-    candidate_version: ContentVersion | None = None
-    assessment_before: AssessmentOutcome
-    assessment_after: AssessmentOutcome | None = None
-    diagnosis: DiagnosisDecision | None = None
-    tool_decision: ToolDecision | None = None
-    verification: VerificationDecision | None = None
-    tool_key_changes: tuple[str, ...] = ()
-    errors: tuple[str, ...] = ()
-
-    @model_validator(mode="after")
-    def _validate_selection(self) -> Self:
-        if self.status == "verified_edit":
-            if (
-                self.candidate_version is None
-                or self.selected_version != self.candidate_version
-            ):
-                raise ValueError("verified_edit 必须选择候选版本")
-            if self.verification is None or self.verification.status != "pass":
-                raise ValueError("verified_edit 必须包含 pass 核验")
-        elif self.selected_version != self.original_version:
-            raise ValueError("非 verified_edit 结果必须保留原始版本")
-        return self
-
-
-class VersionMetrics(_AgentModel):
-    is_cited: bool
-    target_mentioned: bool
-
-    @classmethod
-    def from_outcome(cls, outcome: AssessmentOutcome) -> Self:
-        return cls(
-            is_cited=outcome.is_cited if outcome.status == SampleStatus.OK else False,
-            target_mentioned=(
-                outcome.target_mentioned if outcome.status == SampleStatus.OK else False
-            ),
-        )
-
-
-class RoundDecision(_AgentModel):
-    round_index: int = Field(ge=1)
-    start_version_id: str = Field(min_length=1)
-    round_status: str = Field(min_length=1)
-    candidate_version_id: str | None = None
-    verification_status: str | None = None
-    before: VersionMetrics
-    after: VersionMetrics | None = None
-    decision: Literal["promoted", "rolled_back", "kept_best", "stopped", "error"]
-    reason: str = Field(min_length=1)
-
-
-class IterativeOptimizationResult(_AgentModel):
-    task_id: str = Field(min_length=1)
-    query_id: str = Field(min_length=1)
-    status: Literal[
-        "no_change",
-        "needs_evidence",
-        "verified_edit",
-        "no_improvement",
-        "measurement_failed",
-        "agent_error",
-    ]
-    stop_reason: str = Field(min_length=1)
-    original_version: ContentVersion
-    selected_version: ContentVersion
-    selected_assessment: AssessmentOutcome
-    rounds: tuple[OptimizationResult, ...] = ()
-    decisions: tuple[RoundDecision, ...] = ()
-    errors: tuple[str, ...] = ()
-
-    @model_validator(mode="after")
-    def _validate_final_selection(self) -> Self:
-        if self.status == "verified_edit":
-            if self.selected_version == self.original_version:
-                raise ValueError("verified_edit 必须选择改进版本")
-            if not any(
-                decision.decision == "promoted"
-                and decision.candidate_version_id == self.selected_version.version_id
-                for decision in self.decisions
-            ):
-                raise ValueError("verified_edit 必须来自已晋升的候选版本")
-        elif self.selected_version != self.original_version:
-            raise ValueError("非 verified_edit 结果必须保留原始版本")
-        return self
+__getattr__ = _compat_exports({
+    "AssessmentOutcome": "agentgeo.page.contracts.AssessmentOutcome",
+    "IterativeOptimizationResult": "agentgeo.page.contracts.IterativeOptimizationResult",
+    "OptimizationResult": "agentgeo.page.contracts.OptimizationResult",
+    "RoundDecision": "agentgeo.page.contracts.RoundDecision",
+    "VersionMetrics": "agentgeo.page.contracts.VersionMetrics",
+})

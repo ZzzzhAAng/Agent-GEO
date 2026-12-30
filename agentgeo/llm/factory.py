@@ -1,6 +1,7 @@
 """模型配置、构建和按任务角色路由。"""
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Literal, Mapping
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
@@ -9,6 +10,14 @@ from agentgeo.core import OptimizationTask
 
 from .base import ChatModel, ModelConfigError, TokenPricing
 from .openai_compatible import OpenAICompatibleModel
+
+
+def read_api_key(path: str | Path, line: int = 1) -> str:
+    """仅由显式指定文件和行号的调用方读取。"""
+    lines = Path(path).read_text(encoding="utf-8").splitlines()
+    if line < 1 or line > len(lines) or not lines[line - 1].strip():
+        raise ValueError(f"API key 第 {line} 行为空或不存在")
+    return lines[line - 1].strip()
 
 
 class ProviderProfile(BaseModel):

@@ -1,0 +1,358 @@
+{
+  "plan": {
+    "entity_scope_sha256": null,
+    "plan_id": "project-plan",
+    "plan_version": "1",
+    "project": {
+      "project_id": "company",
+      "company_name": "甲公司",
+      "brand": "甲",
+      "aliases": [],
+      "website_url": null,
+      "product": "甲产品",
+      "product_entity_id": null,
+      "target_customers": [],
+      "competitors": [],
+      "business_objectives": [
+        "成为制造企业选型时的候选"
+      ],
+      "allowed_edit_tools": [
+        "approved_fact_insertion",
+        "fact_correction",
+        "fact_table",
+        "evidence_linking",
+        "entity_injection",
+        "bluf_optimization"
+      ],
+      "source_refs": [
+        "https://docs.example.org/manual"
+      ],
+      "created_at": "2026-06-01T00:00:00Z"
+    },
+    "queries": {
+      "plan_id": "questions",
+      "version": "q-v1",
+      "queries": [
+        {
+          "relevant_fact_ids": [
+            "f"
+          ],
+          "query_id": "q1",
+          "text": "甲产品的企业版有多长的服务期？",
+          "intent": "fact",
+          "cluster_id": "dev",
+          "split": "development"
+        },
+        {
+          "relevant_fact_ids": [
+            "f"
+          ],
+          "query_id": "h0",
+          "text": "甲产品企业版服务期限为多少天？",
+          "intent": "fact",
+          "cluster_id": "duration",
+          "split": "hidden_validation"
+        },
+        {
+          "relevant_fact_ids": [
+            "deployment"
+          ],
+          "query_id": "h1",
+          "text": "甲产品支持私有化部署吗？",
+          "intent": "fact",
+          "cluster_id": "deployment",
+          "split": "hidden_validation"
+        }
+      ],
+      "created_at": "2026-06-01T00:00:00Z"
+    },
+    "channel": {
+      "channel_id": "offline-fixed-corpus",
+      "provider": "mock",
+      "model_id": "fake",
+      "credential_ref": "test",
+      "search_mode": "required",
+      "configuration_version": "1",
+      "capabilities_verified": false,
+      "created_at": "2026-06-01T00:00:00Z"
+    },
+    "metrics": {
+      "plan_id": "metrics",
+      "version": "1",
+      "primary_metric": {
+        "metric_id": "fact_error_rate",
+        "display_name": "事实错误率",
+        "description": "错误断言占比",
+        "intent_scope": [
+          "fact"
+        ],
+        "higher_is_better": false
+      },
+      "protection_metrics": [],
+      "secondary_metrics": []
+    },
+    "budget": {
+      "max_model_calls": 50,
+      "max_tokens": 200000,
+      "max_web_searches": 0,
+      "max_cost_cny": null,
+      "max_retries": 2
+    },
+    "created_at": "2026-06-01T00:00:00Z"
+  },
+  "scope": {
+    "run_id": "run",
+    "entity_id": "a",
+    "task": {
+      "task_id": "example-tools",
+      "snapshot": {
+        "snapshot_id": "s",
+        "captured_at": "2026-06-01T00:00:00Z",
+        "catalog": {
+          "snapshot_id": "catalog",
+          "captured_at": "2026-06-01T00:00:00Z",
+          "entities": [
+            {
+              "entity_id": "a",
+              "kind": "product",
+              "canonical_name": "甲产品",
+              "aliases": []
+            },
+            {
+              "entity_id": "b",
+              "kind": "product",
+              "canonical_name": "乙产品",
+              "aliases": []
+            }
+          ],
+          "relations": []
+        },
+        "facts": [
+          {
+            "fact": {
+              "fact_id": "f",
+              "entity_id": "a",
+              "applies_to_version": null,
+              "attribute": "服务期限",
+              "value": "30",
+              "unit": "天",
+              "conditions": [
+                "企业版"
+              ],
+              "source_ref": "https://docs.example.org/manual",
+              "effective_from": null,
+              "effective_to": null,
+              "review_status": "approved",
+              "visibility": "public",
+              "reviewed_by": "product-owner",
+              "reviewed_at": "2026-12-15T04:00:00Z"
+            },
+            "revision": 1,
+            "recorded_at": "2026-06-01T00:00:00Z",
+            "supersedes_revision": null,
+            "evidence": {
+              "quote": "甲产品企业版服务期限为30天。",
+              "locator": "服务手册",
+              "asset_id": "reference",
+              "asset_version_id": "reference-fixture"
+            }
+          },
+          {
+            "fact": {
+              "fact_id": "deployment",
+              "entity_id": "a",
+              "applies_to_version": null,
+              "attribute": "部署方式",
+              "value": "支持私有化部署",
+              "unit": null,
+              "conditions": [],
+              "source_ref": "https://docs.example.org/install",
+              "effective_from": null,
+              "effective_to": null,
+              "review_status": "approved",
+              "visibility": "public",
+              "reviewed_by": "product-owner",
+              "reviewed_at": "2026-12-15T04:00:00Z"
+            },
+            "revision": 1,
+            "recorded_at": "2026-06-01T00:00:00Z",
+            "supersedes_revision": null,
+            "evidence": {
+              "quote": "甲产品支持私有化部署。",
+              "locator": "安装说明",
+              "asset_id": null,
+              "asset_version_id": null
+            }
+          }
+        ],
+        "assets": [
+          {
+            "asset_id": "product",
+            "title": "甲产品",
+            "kind": "webpage",
+            "control": "owned_editable",
+            "visibility": "public",
+            "subject_entity_ids": [
+              "a"
+            ],
+            "fact_ids": [],
+            "source_url": null,
+            "versions": [
+              {
+                "version_id": "product-fixture",
+                "content": "<article><h1>甲产品</h1><p id=\"term\">甲产品企业版服务期限为15天。</p><p>甲产品支持私有化部署。</p><p><a href=\"/contact\">联系我们</a></p></article>",
+                "content_sha256": "14f559bc1f3c8a2f4ede81cf818354cd592ee4a569621cb6cbc3551a1688912d",
+                "captured_at": "2026-06-01T00:00:00Z",
+                "published_at": "2026-06-01"
+              }
+            ],
+            "active_version_id": "product-fixture"
+          },
+          {
+            "asset_id": "reference",
+            "title": "企业版说明",
+            "kind": "help_page",
+            "control": "owned_read_only",
+            "visibility": "public",
+            "subject_entity_ids": [
+              "a"
+            ],
+            "fact_ids": [],
+            "source_url": "https://docs.example.org/manual",
+            "versions": [
+              {
+                "version_id": "reference-fixture",
+                "content": "<article><h1>产品服务手册</h1><p>本手册说明安装、部署、维护和客户服务政策，其他合同条件请与业务人员确认。</p><p>甲产品企业版服务期限为30天。</p></article>",
+                "content_sha256": "35dc931bb46b0a7759db5e2494948dd9e9a034fef0be84ca1696e8392638bab6",
+                "captured_at": "2026-06-01T00:00:00Z",
+                "published_at": "2026-06-01"
+              }
+            ],
+            "active_version_id": "reference-fixture"
+          }
+        ]
+      },
+      "intent_clusters": [
+        {
+          "cluster_id": "dev",
+          "intent": "fact",
+          "queries": [
+            {
+              "query_id": "q1",
+              "text": "甲产品的企业版有多长的服务期？"
+            }
+          ]
+        }
+      ],
+      "measurement_plan": {
+        "plan_id": "plan-v1",
+        "version": "1",
+        "query_version": "q-v1",
+        "channel_refs": [
+          "offline-fixed-corpus"
+        ],
+        "repeats": 3
+      },
+      "business_objectives": [
+        "成为制造企业选型时的候选"
+      ],
+      "allowed_edit_tools": [
+        "approved_fact_insertion",
+        "fact_correction",
+        "fact_table",
+        "evidence_linking",
+        "entity_injection",
+        "bluf_optimization"
+      ],
+      "allowed_actions": [
+        "edit_existing_asset"
+      ],
+      "authorized_asset_ids": [
+        "product"
+      ],
+      "budget": {
+        "max_rounds": 3,
+        "max_tool_calls": 6,
+        "max_model_calls": 30,
+        "max_tokens": 200000,
+        "max_cost_cny": null
+      },
+      "as_of": "2026-06-01"
+    },
+    "relevant_fact_ids": {
+      "q1": [
+        "f"
+      ]
+    },
+    "measurement_mode": "sandbox",
+    "sampling": null,
+    "min_valid_rate": 0.95,
+    "min_decidable_rate": 0.95,
+    "min_valid_per_query": 1,
+    "edit_tool": "auto",
+    "thresholds": {
+      "min_improvement_pp": 0.0,
+      "max_cost_cny": null,
+      "require_ci_excludes_zero": true,
+      "min_pairs": 1,
+      "max_regressed_queries": null
+    },
+    "deadline": null,
+    "judge_version": null
+  },
+  "development_query_id": "q1",
+  "asset_id": "product",
+  "target_element_ids": [
+    "term"
+  ],
+  "source_order": [
+    "product",
+    "reference"
+  ],
+  "retrieval": {
+    "version": "char-bm25-v2",
+    "chunk_chars": 280,
+    "chunk_overlap": 40,
+    "top_k": 4,
+    "max_context_chars": 900
+  },
+  "tools": [
+    "fact_correction",
+    "fact_table",
+    "evidence_linking",
+    "entity_injection",
+    "bluf_optimization"
+  ],
+  "replays": {
+    "entity_injection": {
+      "model": "synthetic-offline-v1",
+      "replies": [
+        {
+          "content": "<article><h1>甲产品</h1><p id=\"term\">甲产品企业版服务期限为30天。</p><p>甲产品支持私有化部署。</p><p><a href=\"/contact\">联系我们</a></p></article>",
+          "tokens": 100,
+          "cost_cny": "0.0001"
+        },
+        {
+          "content": "<article><h1>甲产品</h1><p id=\"term\">甲产品企业版服务期限为30天。</p><p>甲产品支持私有化部署。</p><p><a href=\"/contact\">联系我们</a></p></article>",
+          "tokens": 100,
+          "cost_cny": "0.0001"
+        }
+      ]
+    },
+    "bluf_optimization": {
+      "model": "synthetic-offline-v1",
+      "replies": [
+        {
+          "content": "<p>甲产品企业版服务期限为30天。</p>",
+          "tokens": 100,
+          "cost_cny": "0.0001"
+        },
+        {
+          "content": "<p>甲产品企业版服务期限为30天。</p>",
+          "tokens": 100,
+          "cost_cny": "0.0001"
+        }
+      ]
+    }
+  }
+}

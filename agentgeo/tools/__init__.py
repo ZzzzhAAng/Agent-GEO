@@ -1,30 +1,17 @@
-from .registry import registry
-# from . import content_tools
-# from . import tech_tools
-from .BlufOptimization import optimize_bluf
-from .DataSerializer import serialize_data
-from .NoiseIsolator import isolate_noise
-from .StaticRendererSimulator import simulate_static_render
-from .StructureOptimization import optimize_structure
-from .EntityInjection import inject_entities
-from .IntentRealignment import realign_intent
-from .HistoricalRedTeam import apply_historical_redteam
-from .Persuasion import apply_persuasion
-from .ContentRelocation import relocate_content
-from .AutoGEORephrase import autogeo_rephrase
+"""按需导入单页模型工具。预处理独立注册。"""
+from agentgeo import _compat_exports
 
-# Can define exports here
-__all__ = [
-    "registry",
-    "optimize_bluf",
-    "serialize_data",
-    "isolate_noise",
-    "simulate_static_render",
-    "optimize_structure",
-    "inject_entities",
-    "realign_intent",
-    "apply_historical_redteam",
-    "apply_persuasion",
-    "relocate_content",
-    "autogeo_rephrase"
-]
+from .registry import registry
+
+__all__ = ["registry", "optimize_bluf", "optimize_structure", "inject_entities"]
+
+__getattr__ = _compat_exports({
+    "optimize_bluf": "agentgeo.tools.BlufOptimization.optimize_bluf",
+    "optimize_structure": "agentgeo.tools.StructureOptimization.optimize_structure",
+    "inject_entities": "agentgeo.tools.EntityInjection.inject_entities",
+    "isolate_noise": "agentgeo.tools.NoiseIsolator.isolate_noise",
+})
+
+
+def __dir__():
+    return sorted(set(globals()) | set(__all__))

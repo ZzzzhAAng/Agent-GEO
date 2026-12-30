@@ -11,11 +11,19 @@ import socket
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any, Protocol, Self
 
 from pydantic import Field
 
 from agentgeo.core import ContractModel
+from agentgeo.measurement.contracts import (
+    Citation as ArkCitation,
+    ObservationUsage as ArkUsage,
+    VisibilitySample,
+    raw_response_sha256,
+)
+
+from .base import ChannelCapabilities, ObservationContext, ProbeResult
 
 
 class ArkTransportError(RuntimeError):
@@ -104,20 +112,6 @@ class ArkAPIError(RuntimeError):
         )
 
 
-class ArkCitation(ContractModel):
-    url: str = ""
-    title: str = ""
-    start_index: int | None = None
-    end_index: int | None = None
-
-
-class ArkUsage(ContractModel):
-    input_tokens: int = Field(default=0, ge=0)
-    output_tokens: int = Field(default=0, ge=0)
-    total_tokens: int = Field(default=0, ge=0)
-    web_search_requests: int = Field(default=0, ge=0)
-
-
 class ArkResponse(ContractModel):
     response_id: str = ""
     request_id: str = ""
@@ -183,6 +177,9 @@ def parse_ark_response(
     citations: list[ArkCitation] = []
     web_search_items = 0
     search_queries: list[str] = []
+    # 搜索前的助手中间消息仍保存在 raw_response；只有最后一条助手回答可以计分。
+    final = next((part for part in reversed(output) if isinstance(part, dict)
+                  and part.get("type") == "message" and part.get("role", "assistant") == "assistant"), None)
     for item in output:
         if not isinstance(item, dict):
             continue
@@ -195,38 +192,29 @@ def parse_ark_response(
                 if isinstance(query, str) and query.strip():
                     search_queries.append(query.strip())
             continue
-        if item_type != "message":
+        if item is not final:
             continue
         for content in item.get("content") or []:
             if not isinstance(content, dict):
                 continue
             if content.get("type") == "output_text":
                 text = content.get("text")
-                if isinstance(text, str):
-                    text_parts.append(text)
+                if not isinstance(text, str):
+                    continue
+                offset = sum(map(len, text_parts))
+                text_parts.append(text)
                 for annotation in content.get("annotations") or []:
                     if not isinstance(annotation, dict):
                         continue
                     if annotation.get("type") != "url_citation":
                         continue
-                    citations.append(
-                        ArkCitation(
-                            url=str(annotation.get("url") or ""),
-                            title=str(annotation.get("title") or ""),
-                            start_index=(
-                                int(annotation["start_index"])
-                                if isinstance(
-                                    annotation.get("start_index"), int
-                                )
-                                else None
-                            ),
-                            end_index=(
-                                int(annotation["end_index"])
-                                if isinstance(annotation.get("end_index"), int)
-                                else None
-                            ),
-                        )
-                    )
+                    start, end = annotation.get("start_index"), annotation.get("end_index")
+                    located = (type(start) is int and type(end) is int and 0 <= start < end <= len(text))
+                    citations.append(ArkCitation(
+                        url=str(annotation.get("url") or ""), title=str(annotation.get("title") or ""),
+                        start_index=offset + start if located else None,
+                        end_index=offset + end if located else None,
+                    ))
     if not text_parts and isinstance(raw.get("output_text"), str):
         text_parts.append(raw["output_text"])
     usage_raw = raw.get("usage") or {}
@@ -238,6 +226,16 @@ def parse_ark_response(
         total_tokens=_int(usage_raw.get("total_tokens")),
         web_search_requests=_web_search_count(usage_raw),
     )
+    joined = "".join(text_parts)
+    stripped = len(joined) - len(joined.lstrip())
+    answer = joined.strip()
+    for i, cite in enumerate(citations):
+        if cite.start_index is None:
+            continue
+        start, end = cite.start_index - stripped, cite.end_index - stripped
+        if start < 0 or end > len(answer):
+            start = end = None
+        citations[i] = cite.model_copy(update={"start_index": start, "end_index": end})
     unique_citations = {
         (item.url, item.title, item.start_index, item.end_index): item
         for item in citations
@@ -247,7 +245,7 @@ def parse_ark_response(
         request_id=request_id or str(raw.get("request_id") or ""),
         model=str(raw.get("model") or ""),
         status=str(raw.get("status") or ""),
-        answer="".join(text_parts).strip(),
+        answer=answer,
         citations=tuple(unique_citations.values()),
         web_search_items=web_search_items,
         search_queries=tuple(dict.fromkeys(search_queries)),
@@ -359,3 +357,63 @@ class ArkClient:
 
     def model_ids(self) -> list[str]:
         return [str(item.get("id")) for item in self.list_models() if item.get("id")]
+
+def _normalized_fields(response: dict[str, Any], request_id: str, expected_digest: str | None) -> dict[str, Any]:
+    digest = raw_response_sha256(response)
+    if expected_digest and expected_digest != digest:
+        raise ValueError("原始响应指纹与观测记录不匹配")
+    if request_id and response.get("request_id") and request_id != response["request_id"]:
+        raise ValueError("原始请求身份与观测记录不匹配")
+    parsed = parse_ark_response(response, request_id=request_id)
+    if parsed.status not in ("", "completed") or response.get("error"):
+        raise ValueError("原始响应未正常完成，不能作为有效回答")
+    return {
+        "raw_sha256": digest, "request_id": parsed.request_id, "response_id": parsed.response_id,
+        "returned_model": parsed.model, "answer": parsed.answer, "citations": parsed.citations,
+        "web_search_called": parsed.web_search_called, "web_search_items": parsed.web_search_items,
+        "search_queries": parsed.search_queries, "usage": parsed.usage,
+    }
+
+
+def reparse_ark(sample: VisibilitySample, response: dict[str, Any]) -> VisibilitySample:
+    """重新解析同一份已归档响应。保持原始样本、采集身份和费用不变。"""
+    fields = _normalized_fields(response, sample.request_id, sample.raw_sha256)
+    if (not sample.response_id or fields["response_id"] != sample.response_id
+            or sample.status != "ok" or fields["returned_model"] != sample.returned_model):
+        raise ValueError("原始响应与观测记录不匹配")
+    return type(sample).model_validate({**sample.model_dump(), **fields, "request_id": sample.request_id})
+
+
+class LegacyVisibilitySample(VisibilitySample):
+    """只供旧版 measurement.visibility 入口调用实例方法。"""
+
+    def reparse_ark(self, response: dict[str, Any]) -> Self:
+        return reparse_ark(self, response)
+
+
+class ArkAdapter:
+    """不配置客户端时仍可离线标准化与回放。预检只查询可见模型。"""
+
+    capabilities = ChannelCapabilities(
+        provider="ark", search_modes=frozenset({"auto"}), citation_offsets=True, raw_replay=True,
+    )
+
+    def __init__(self, client: ArkClient | None = None):
+        self.client = client
+
+    def probe(self, *, model: str) -> ProbeResult:
+        if self.client is None:
+            return ProbeResult(model, "unknown")
+        try:
+            models = self.client.model_ids()
+        except (ArkAPIError, ArkTransportError):
+            return ProbeResult(model, "unknown")
+        return ProbeResult(model, "available" if model in models else "unavailable")
+
+    def normalize(self, response: dict[str, Any], *, context: ObservationContext) -> VisibilitySample:
+        if context.provider != self.capabilities.provider:
+            raise ValueError("响应与指定的采集渠道不一致")
+        fields = _normalized_fields(response, context.request_id, context.raw_sha256)
+        if not (fields["response_id"] or fields["request_id"]) or fields["returned_model"] != context.requested_model:
+            raise ValueError("原始响应缺少身份或与请求模型不一致")
+        return VisibilitySample.model_validate({**context.model_dump(), **fields})

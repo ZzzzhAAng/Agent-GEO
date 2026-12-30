@@ -4,7 +4,8 @@ import logging
 from typing import Any, Dict, List, Optional, Tuple
 
 from agentgeo.tools.output_parsing import parse_tool_output
-from agentgeo.tools import registry
+from .contracts import ContentToolInput
+from .registry import ToolRegistry, registry as default_registry
 
 logger = logging.getLogger(__name__)
 
@@ -19,16 +20,20 @@ class ToolExecutor:
     3. Parsing tool output
     """
 
-    def __init__(self):
-        self.tools_map = registry.tools
+    def __init__(self, *, registry: ToolRegistry = default_registry):
+        self._registry = registry
+
+    @property
+    def tools_map(self):
+        return self._registry.tools
 
     def get_tool(self, tool_name: str):
         """Get tool instance"""
-        return registry.get_tool(tool_name)
+        return self._registry.get_tool(tool_name)
 
     def get_all_tools(self):
         """Get all tools"""
-        return registry.get_all_tools()
+        return self._registry.get_all_tools()
 
     async def execute_tool_async(
         self,
@@ -59,6 +64,8 @@ class ToolExecutor:
         if not tool:
             raise ValueError(f"Tool '{tool_name}' not found in registry")
 
+        if set(tool_arguments) & ContentToolInput.model_fields.keys():
+            raise ValueError("工具参数不得指定正文、上下文或既有修改")
         # Inject context parameters
         args = tool_arguments.copy()
         args["target_content"] = target_content
@@ -150,8 +157,8 @@ class BatchToolExecutor(ToolExecutor):
     3. Result aggregation
     """
 
-    def __init__(self, max_concurrency: int = 4):
-        super().__init__()
+    def __init__(self, max_concurrency: int = 4, *, registry: ToolRegistry = default_registry):
+        super().__init__(registry=registry)
         self.max_concurrency = max_concurrency
         self.semaphore = asyncio.Semaphore(max_concurrency)
 
@@ -267,7 +274,7 @@ class BatchToolExecutor(ToolExecutor):
                 # Conflict resolution
                 if resolution_strategy == "priority":
                     # Compare priority scores
-                    existing_priority = call.get("priority_score", 0.5)
+                    existing_priority = resolved_calls[idx].get("priority_score", 0.5)
                     new_priority = call.get("priority_score", 0.5)
                     if new_priority > existing_priority:
                         resolved_calls[idx] = call

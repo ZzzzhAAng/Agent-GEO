@@ -32,3 +32,15 @@ cache/
 credentials.json
 API keys
 API keys.*
+
+# Local sample archives, task checkpoints and budget ledgers
+/reports/
+/local-tasks/
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm

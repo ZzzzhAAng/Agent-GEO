@@ -1,0 +1,397 @@
+{
+  "schema_version": "m4-project-task-v1",
+  "task": {
+    "task_id": "entity-task",
+    "plan": {
+      "plan": {
+        "entity_scope_sha256": "36f4a3d3fbdaa3e0e23c0904988a1449dd5b030db9901a80b02ce8b4fde8861c",
+        "plan_id": "project-plan",
+        "plan_version": "1",
+        "project": {
+          "project_id": "company",
+          "company_name": "甲公司",
+          "brand": "甲",
+          "aliases": [],
+          "website_url": null,
+          "product": "甲产品",
+          "product_entity_id": "a",
+          "target_customers": [],
+          "competitors": [],
+          "business_objectives": [
+            "成为制造企业选型时的候选"
+          ],
+          "source_refs": [
+            "src"
+          ],
+          "created_at": "2026-06-01T00:00:00Z"
+        },
+        "queries": {
+          "plan_id": "questions",
+          "version": "q-v1",
+          "queries": [
+            {
+              "relevant_fact_ids": [],
+              "query_id": "q1",
+              "text": "有哪些支持私有化部署的ERP？",
+              "intent": "discovery",
+              "cluster_id": "discovery",
+              "split": "development"
+            },
+            {
+              "relevant_fact_ids": [],
+              "query_id": "h0",
+              "text": "独立场景0有哪些部署方案？",
+              "intent": "discovery",
+              "cluster_id": "hidden0",
+              "split": "hidden_validation"
+            },
+            {
+              "relevant_fact_ids": [],
+              "query_id": "h1",
+              "text": "独立场景1有哪些部署方案？",
+              "intent": "discovery",
+              "cluster_id": "hidden1",
+              "split": "hidden_validation"
+            }
+          ],
+          "created_at": "2026-06-01T00:00:00Z"
+        },
+        "channel": {
+          "channel_id": "offline-fixed-corpus",
+          "provider": "mock",
+          "model_id": "fake",
+          "credential_ref": "test",
+          "search_mode": "required",
+          "configuration_version": "1",
+          "capabilities_verified": false,
+          "created_at": "2026-06-01T00:00:00Z"
+        },
+        "metrics": {
+          "plan_id": "metrics",
+          "version": "1",
+          "primary_metric": {
+            "metric_id": "target_mention",
+            "display_name": "提及",
+            "description": "目标实体提及率",
+            "intent_scope": [
+              "discovery"
+            ],
+            "higher_is_better": true
+          },
+          "protection_metrics": [],
+          "secondary_metrics": []
+        },
+        "budget": {
+          "max_model_calls": 50,
+          "max_tokens": 200000,
+          "max_web_searches": 0,
+          "max_cost_cny": null,
+          "max_retries": 2
+        },
+        "created_at": "2026-06-01T00:00:00Z"
+      },
+      "plan_sha256": "41d53b0b43b6d113f4ee3de1944ac9efcc2044004ad97797b78f792c2eaba528",
+      "frozen_at": "2026-12-29T12:13:31.003183Z"
+    },
+    "state": "awaiting_publish",
+    "paused_from_state": null,
+    "usage": {
+      "rounds": 1,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "unclassified_tokens": 0,
+      "completion_tokens": 0,
+      "web_searches": 0,
+      "cost_cny": "0",
+      "incomplete_fields": []
+    },
+    "channel_verified": true,
+    "created_at": "2026-12-29T12:13:31.003183Z",
+    "updated_at": "2026-12-29T12:13:31.022766Z"
+  },
+  "events": [
+    {
+      "sequence": 1,
+      "event_id": "evt-4637990e76518320",
+      "at": "2026-12-29T12:13:31.003183Z",
+      "actor": "甲",
+      "action": "task_created",
+      "from_state": null,
+      "to_state": "draft",
+      "note": "由企业和产品入口创建；目标网页不是必填",
+      "details": {
+        "channel": "offline-fixed-corpus",
+        "plan_id": "project-plan"
+      }
+    },
+    {
+      "sequence": 2,
+      "event_id": "evt-583efa5220851dbc",
+      "at": "2026-12-29T12:13:31.003183Z",
+      "actor": "甲",
+      "action": "plan_frozen",
+      "from_state": "draft",
+      "to_state": "draft",
+      "note": "冻结问题计划、渠道引用、指标和预算",
+      "details": {
+        "plan_sha256": "41d53b0b43b6d113f4ee3de1944ac9efcc2044004ad97797b78f792c2eaba528"
+      }
+    },
+    {
+      "sequence": 3,
+      "event_id": "evt-570dd5793e421ef3",
+      "at": "2026-12-29T12:13:31.004201Z",
+      "actor": "主管",
+      "action": "approved",
+      "from_state": "draft",
+      "to_state": "approved",
+      "note": "冻结计划获批",
+      "details": {}
+    },
+    {
+      "sequence": 4,
+      "event_id": "evt-de06f501f0825dfe",
+      "at": "2026-12-29T12:13:31.004858Z",
+      "actor": "测试",
+      "action": "channel_verified",
+      "from_state": "approved",
+      "to_state": "approved",
+      "note": "",
+      "details": {
+        "probe_ref": "mock"
+      }
+    },
+    {
+      "sequence": 5,
+      "event_id": "evt-ecc6f585e0ca7e10",
+      "at": "2026-12-29T12:13:31.005992Z",
+      "actor": "enterprise-master",
+      "action": "measurement_started",
+      "from_state": "approved",
+      "to_state": "measuring",
+      "note": "",
+      "details": {
+        "refs": ""
+      }
+    },
+    {
+      "sequence": 6,
+      "event_id": "evt-d8a521e389c22569",
+      "at": "2026-12-29T12:13:31.006714Z",
+      "actor": "enterprise-master",
+      "action": "baseline_recorded",
+      "from_state": "measuring",
+      "to_state": "analyzed",
+      "note": "",
+      "details": {
+        "refs": "answers,baseline"
+      }
+    },
+    {
+      "sequence": 7,
+      "event_id": "evt-dc150d8383015a5b",
+      "at": "2026-12-29T12:13:31.007755Z",
+      "actor": "enterprise-master",
+      "action": "diagnosis_started",
+      "from_state": "analyzed",
+      "to_state": "diagnosing",
+      "note": "",
+      "details": {
+        "refs": "quality"
+      }
+    },
+    {
+      "sequence": 8,
+      "event_id": "evt-14eaeef931582487",
+      "at": "2026-12-29T12:13:31.008654Z",
+      "actor": "enterprise-master",
+      "action": "dispatch_started",
+      "from_state": "diagnosing",
+      "to_state": "diagnosing",
+      "note": "",
+      "details": {
+        "refs": "started/diagnosis/1",
+        "step": "diagnosis/1"
+      }
+    },
+    {
+      "sequence": 9,
+      "event_id": "evt-982be539f04dfb12",
+      "at": "2026-12-29T12:13:31.010987Z",
+      "actor": "enterprise-master",
+      "action": "diagnosed",
+      "from_state": "diagnosing",
+      "to_state": "planning",
+      "note": "",
+      "details": {
+        "agent": "diagnosis",
+        "attempt": "1",
+        "budget": "{\"max_model_calls\": 30, \"max_tokens\": 200000}",
+        "deadline": "",
+        "entity_id": "a",
+        "evidence_refs": "[\"ans0\", \"ans1\", \"ans2\"]",
+        "inputs": "[\"entity_task\", \"answers\", \"fact_ids\", \"measurement_mode\"]",
+        "project_id": "company",
+        "refs": "company/r1/entity-task-diagnosis/1/diagnoses",
+        "result": "{\"agent\": \"diagnosis\", \"error\": \"\", \"finished_at\": \"2026-12-29T12:13:31.010656+00:00\", \"output_refs\": [\"company/r1/entity-task-diagnosis/1/diagnoses\"], \"started_at\": \"2026-12-29T12:13:31.009180+00:00\", \"status\": \"success\", \"task_id\": \"entity-task-diagnosis\", \"usage\": {\"cost_cny\": \"0\", \"model_calls\": 0, \"rounds\": 0, \"tokens\": 0, \"tool_calls\": 0}, \"warnings\": []}",
+        "run_id": "r1",
+        "schema_version": "entity-v1",
+        "tools": "[]"
+      }
+    },
+    {
+      "sequence": 10,
+      "event_id": "evt-18e316fee246480c",
+      "at": "2026-12-29T12:13:31.011936Z",
+      "actor": "enterprise-master",
+      "action": "dispatch_started",
+      "from_state": "planning",
+      "to_state": "planning",
+      "note": "",
+      "details": {
+        "refs": "started/strategy_planning/1",
+        "step": "strategy_planning/1"
+      }
+    },
+    {
+      "sequence": 11,
+      "event_id": "evt-b39ded6d6c42b936",
+      "at": "2026-12-29T12:13:31.012971Z",
+      "actor": "enterprise-master",
+      "action": "planned",
+      "from_state": "planning",
+      "to_state": "generating",
+      "note": "",
+      "details": {
+        "agent": "strategy_planning",
+        "attempt": "1",
+        "budget": "{\"max_model_calls\": 30, \"max_tokens\": 200000}",
+        "deadline": "",
+        "entity_id": "a",
+        "evidence_refs": "[\"ans0\", \"ans1\", \"ans2\"]",
+        "inputs": "[\"entity_task\", \"diagnoses\", \"edit_tool\", \"entity_metrics\"]",
+        "outcome": "planned",
+        "project_id": "company",
+        "refs": "company/r1/entity-task-strategy_planning/1/plan",
+        "result": "{\"agent\": \"strategy_planning\", \"error\": \"\", \"finished_at\": \"2026-12-29T12:13:31.012646+00:00\", \"output_refs\": [\"company/r1/entity-task-strategy_planning/1/plan\"], \"started_at\": \"2026-12-29T12:13:31.012471+00:00\", \"status\": \"success\", \"task_id\": \"entity-task-strategy_planning\", \"usage\": {\"cost_cny\": \"0\", \"model_calls\": 0, \"rounds\": 0, \"tokens\": 0, \"tool_calls\": 0}, \"warnings\": []}",
+        "run_id": "r1",
+        "schema_version": "entity-v1",
+        "tools": "[]"
+      }
+    },
+    {
+      "sequence": 12,
+      "event_id": "evt-ac7cd7bd22b8b53c",
+      "at": "2026-12-29T12:13:31.013890Z",
+      "actor": "enterprise-master",
+      "action": "dispatch_started",
+      "from_state": "generating",
+      "to_state": "generating",
+      "note": "",
+      "details": {
+        "refs": "started/optimization/1",
+        "step": "optimization/1"
+      }
+    },
+    {
+      "sequence": 13,
+      "event_id": "evt-7f909450046aa55d",
+      "at": "2026-12-29T12:13:31.015324Z",
+      "actor": "enterprise-master",
+      "action": "generated",
+      "from_state": "generating",
+      "to_state": "verifying",
+      "note": "",
+      "details": {
+        "agent": "optimization",
+        "attempt": "1",
+        "budget": "{\"max_model_calls\": 30, \"max_tokens\": 200000}",
+        "deadline": "",
+        "entity_id": "a",
+        "evidence_refs": "[\"action-47c6636b037e6425\"]",
+        "inputs": "[\"entity_task\", \"plan\"]",
+        "outcome": "completed",
+        "project_id": "company",
+        "refs": "company/r1/entity-task-optimization/1/execution",
+        "result": "{\"agent\": \"optimization\", \"error\": \"\", \"finished_at\": \"2026-12-29T12:13:31.014898+00:00\", \"output_refs\": [\"company/r1/entity-task-optimization/1/execution\"], \"started_at\": \"2026-12-29T12:13:31.014508+00:00\", \"status\": \"success\", \"task_id\": \"entity-task-optimization\", \"usage\": {\"cost_cny\": \"0\", \"model_calls\": 0, \"rounds\": 1, \"tokens\": 0, \"tool_calls\": 1}, \"warnings\": []}",
+        "run_id": "r1",
+        "schema_version": "entity-v1",
+        "tools": "[\"approved_fact_insertion\", \"edit_existing_asset\"]"
+      }
+    },
+    {
+      "sequence": 14,
+      "event_id": "evt-106b289c2d600d97",
+      "at": "2026-12-29T12:13:31.016789Z",
+      "actor": "enterprise-master",
+      "action": "dispatch_started",
+      "from_state": "verifying",
+      "to_state": "verifying",
+      "note": "",
+      "details": {
+        "refs": "started/verification/1",
+        "step": "verification/1"
+      }
+    },
+    {
+      "sequence": 15,
+      "event_id": "evt-153527657aa5420b",
+      "at": "2026-12-29T12:13:31.019649Z",
+      "actor": "enterprise-master",
+      "action": "submitted_for_review",
+      "from_state": "verifying",
+      "to_state": "reviewing",
+      "note": "",
+      "details": {
+        "agent": "verification",
+        "attempt": "1",
+        "budget": "{\"max_model_calls\": 30, \"max_tokens\": 200000}",
+        "deadline": "",
+        "entity_id": "a",
+        "evidence_refs": "[\"exec-0c414104d23295279a5f\"]",
+        "inputs": "[\"entity_task\", \"execution\"]",
+        "outcome": "pass",
+        "project_id": "company",
+        "refs": "company/r1/entity-task-verification/1/verification,base_release,review,approved_attempt,review_patch",
+        "result": "{\"agent\": \"verification\", \"error\": \"\", \"finished_at\": \"2026-12-29T12:13:31.018899+00:00\", \"output_refs\": [\"company/r1/entity-task-verification/1/verification\"], \"started_at\": \"2026-12-29T12:13:31.017567+00:00\", \"status\": \"success\", \"task_id\": \"entity-task-verification\", \"usage\": {\"cost_cny\": \"0\", \"model_calls\": 0, \"rounds\": 0, \"tokens\": 0, \"tool_calls\": 0}, \"warnings\": []}",
+        "run_id": "r1",
+        "schema_version": "entity-v1",
+        "tools": "[]"
+      }
+    },
+    {
+      "sequence": 16,
+      "event_id": "evt-3362c97a63881255",
+      "at": "2026-12-29T12:13:31.022766Z",
+      "actor": "审核",
+      "action": "candidate_approved",
+      "from_state": "reviewing",
+      "to_state": "awaiting_publish",
+      "note": "",
+      "details": {
+        "refs": "approval",
+        "review_id": "review-4e3a02a3ce68b7c1"
+      }
+    }
+  ],
+  "artifacts": {
+    "answers": "[{\"answer_id\":\"ans0\",\"query_id\":\"q1\",\"query_text\":\"有哪些支持私有化部署的ERP？\",\"answer_text\":\"甲产品不支持私有化部署\",\"status\":\"ok\",\"error\":\"\",\"cited_source_ids\":[\"product\"],\"claims\":[{\"claim_id\":\"claim0\",\"answer_id\":\"ans0\",\"query_id\":\"q1\",\"subject_text\":\"甲产品\",\"subject_entity_id\":\"a\",\"subject_candidate_entity_ids\":[],\"version_text\":null,\"version_entity_id\":null,\"version_candidate_entity_ids\":[],\"attribute\":\"部署方式\",\"assertion\":\"甲产品不支持私有化部署\",\"polarity\":\"negated\",\"quantifier\":\"unspecified\",\"conditions\":[],\"quote\":\"甲产品不支持私有化部署\",\"start\":0,\"end\":11,\"confidence\":1.0,\"extractor_version\":\"fixture\",\"cited_source_ids\":[\"product\"],\"requires_review\":false}],\"extractor_version\":\"fixture\"},{\"answer_id\":\"ans1\",\"query_id\":\"q1\",\"query_text\":\"有哪些支持私有化部署的ERP？\",\"answer_text\":\"甲产品不支持私有化部署\",\"status\":\"ok\",\"error\":\"\",\"cited_source_ids\":[\"product\"],\"claims\":[{\"claim_id\":\"claim1\",\"answer_id\":\"ans1\",\"query_id\":\"q1\",\"subject_text\":\"甲产品\",\"subject_entity_id\":\"a\",\"subject_candidate_entity_ids\":[],\"version_text\":null,\"version_entity_id\":null,\"version_candidate_entity_ids\":[],\"attribute\":\"部署方式\",\"assertion\":\"甲产品不支持私有化部署\",\"polarity\":\"negated\",\"quantifier\":\"unspecified\",\"conditions\":[],\"quote\":\"甲产品不支持私有化部署\",\"start\":0,\"end\":11,\"confidence\":1.0,\"extractor_version\":\"fixture\",\"cited_source_ids\":[\"product\"],\"requires_review\":false}],\"extractor_version\":\"fixture\"},{\"answer_id\":\"ans2\",\"query_id\":\"q1\",\"query_text\":\"有哪些支持私有化部署的ERP？\",\"answer_text\":\"甲产品不支持私有化部署\",\"status\":\"ok\",\"error\":\"\",\"cited_source_ids\":[\"product\"],\"claims\":[{\"claim_id\":\"claim2\",\"answer_id\":\"ans2\",\"query_id\":\"q1\",\"subject_text\":\"甲产品\",\"subject_entity_id\":\"a\",\"subject_candidate_entity_ids\":[],\"version_text\":null,\"version_entity_id\":null,\"version_candidate_entity_ids\":[],\"attribute\":\"部署方式\",\"assertion\":\"甲产品不支持私有化部署\",\"polarity\":\"negated\",\"quantifier\":\"unspecified\",\"conditions\":[],\"quote\":\"甲产品不支持私有化部署\",\"start\":0,\"end\":11,\"confidence\":1.0,\"extractor_version\":\"fixture\",\"cited_source_ids\":[\"product\"],\"requires_review\":false}],\"extractor_version\":\"fixture\"}]",
+    "approval": "{\"review_id\":\"review-4e3a02a3ce68b7c1\",\"change_set\":{\"change_set_id\":\"change-r1-exec-0c414104d23295279a5f\",\"entity_id\":\"a\",\"asset_id\":\"group-a\",\"from_version_id\":\"s\",\"to_version_id\":\"s:candidate:0c414104d23295279a5f\",\"from_content_sha256\":\"ae13696e970a33878b546c73f5ae8e52bee36532d1da3ffdb4064e5b9d56f7d5\",\"to_content_sha256\":\"c73941e5bc66a02570ebd5d899b0621ca5f1d3566e19fcdebb612d4fa6badca8\",\"patch_sha256\":\"70cca5bc97dd43f978690ed7ac06011dc3cdae55eea240fb3474439e92b52a42\",\"fact_ids\":[\"f\"],\"summary\":\"完成 1 项行动并生成隔离候选快照，尚未更新已接受快照，等待独立核验。\"},\"facts_sha256\":\"4f6aa419ee18391efef117ffd967ebab4dce56f1786b8bbffe7ac2603b148000\",\"status\":\"approved\",\"submitted_by\":\"enterprise-master\",\"submitted_at\":\"2026-12-29T12:13:31.019112Z\",\"decided_by\":\"审核\",\"decided_at\":\"2026-12-29T12:13:31.021887Z\",\"decision_reason\":\"\",\"version_hash\":\"e0437ac43f26eb514212a217e4c32db8a45529a2109796cc5fa3d06b5454ba56\"}",
+    "approved_attempt": "1",
+    "base_release": "b7d66033fc0fefd9e21e0b45e0089434a07d85b69bc6c8cdb96a0ea8fc073bf4",
+    "baseline": "{\"discovery\": {\"decidable_mentions\": 3, \"mentions\": 3, \"total\": 3, \"valid\": 3}}",
+    "company/r1/entity-task-diagnosis/1/diagnoses": "[{\"measurement_mode\":\"sandbox\",\"answer_id\":\"ans0\",\"query_id\":\"q1\",\"status\":\"complete\",\"gaps\":[{\"gap_id\":\"gap-b76526f5729a32d6\",\"query_id\":\"q1\",\"answer_id\":\"ans0\",\"category\":\"fact_error\",\"fact_ids\":[\"f\"],\"claim_ids\":[\"claim0\"],\"chunk_ids\":[],\"observation\":\"断言与批准事实相反；原答引文：甲产品不支持私有化部署\",\"causal_hypothesis\":\"回答可能误读了检索片段，或缺少限定条件；需在独立核验后由后续规划决定修正来源。\",\"verification_method\":\"核对原答、实际检索片段和来源版本；仅以批准事实纠正错误表述。\",\"confidence\":0.95,\"requires_human_review\":false,\"actionable\":true,\"evidence\":[{\"kind\":\"authoritative_fact\",\"ref_id\":\"f\",\"asset_id\":null,\"asset_version_id\":null,\"start\":null,\"end\":null,\"rank\":null,\"excerpt\":\"支持私有化部署\"},{\"kind\":\"answer_span\",\"ref_id\":\"claim0\",\"asset_id\":null,\"asset_version_id\":null,\"start\":0,\"end\":11,\"rank\":null,\"excerpt\":\"甲产品不支持私有化部署\"}]}],\"actionable_gap_ids\":[\"gap-b76526f5729a32d6\"],\"review_reasons\":[],\"measurement_error\":\"\"},{\"measurement_mode\":\"sandbox\",\"answer_id\":\"ans1\",\"query_id\":\"q1\",\"status\":\"complete\",\"gaps\":[{\"gap_id\":\"gap-be2444fbad38a68a\",\"query_id\":\"q1\",\"answer_id\":\"ans1\",\"category\":\"fact_error\",\"fact_ids\":[\"f\"],\"claim_ids\":[\"claim1\"],\"chunk_ids\":[],\"observation\":\"断言与批准事实相反；原答引文：甲产品不支持私有化部署\",\"causal_hypothesis\":\"回答可能误读了检索片段，或缺少限定条件；需在独立核验后由后续规划决定修正来源。\",\"verification_method\":\"核对原答、实际检索片段和来源版本；仅以批准事实纠正错误表述。\",\"confidence\":0.95,\"requires_human_review\":false,\"actionable\":true,\"evidence\":[{\"kind\":\"authoritative_fact\",\"ref_id\":\"f\",\"asset_id\":null,\"asset_version_id\":null,\"start\":null,\"end\":null,\"rank\":null,\"excerpt\":\"支持私有化部署\"},{\"kind\":\"answer_span\",\"ref_id\":\"claim1\",\"asset_id\":null,\"asset_version_id\":null,\"start\":0,\"end\":11,\"rank\":null,\"excerpt\":\"甲产品不支持私有化部署\"}]}],\"actionable_gap_ids\":[\"gap-be2444fbad38a68a\"],\"review_reasons\":[],\"measurement_error\":\"\"},{\"measurement_mode\":\"sandbox\",\"answer_id\":\"ans2\",\"query_id\":\"q1\",\"status\":\"complete\",\"gaps\":[{\"gap_id\":\"gap-a28fcc3a5e5c7d97\",\"query_id\":\"q1\",\"answer_id\":\"ans2\",\"category\":\"fact_error\",\"fact_ids\":[\"f\"],\"claim_ids\":[\"claim2\"],\"chunk_ids\":[],\"observation\":\"断言与批准事实相反；原答引文：甲产品不支持私有化部署\",\"causal_hypothesis\":\"回答可能误读了检索片段，或缺少限定条件；需在独立核验后由后续规划决定修正来源。\",\"verification_method\":\"核对原答、实际检索片段和来源版本；仅以批准事实纠正错误表述。\",\"confidence\":0.95,\"requires_human_review\":false,\"actionable\":true,\"evidence\":[{\"kind\":\"authoritative_fact\",\"ref_id\":\"f\",\"asset_id\":null,\"asset_version_id\":null,\"start\":null,\"end\":null,\"rank\":null,\"excerpt\":\"支持私有化部署\"},{\"kind\":\"answer_span\",\"ref_id\":\"claim2\",\"asset_id\":null,\"asset_version_id\":null,\"start\":0,\"end\":11,\"rank\":null,\"excerpt\":\"甲产品不支持私有化部署\"}]}],\"actionable_gap_ids\":[\"gap-a28fcc3a5e5c7d97\"],\"review_reasons\":[],\"measurement_error\":\"\"}]",
+    "company/r1/entity-task-optimization/1/execution": "{\"execution_id\":\"exec-0c414104d23295279a5f\",\"task_id\":\"entity-task\",\"plan_id\":\"plan-6783e6102fa874df\",\"plan_status\":\"planned\",\"status\":\"completed\",\"existing_asset_edits_enabled\":true,\"actions\":[{\"action_id\":\"action-47c6636b037e6425\",\"action_type\":\"edit_existing_asset\",\"status\":\"candidate_created\",\"gap_ids\":[\"gap-a28fcc3a5e5c7d97\",\"gap-b76526f5729a32d6\",\"gap-be2444fbad38a68a\"],\"fact_ids\":[\"f\"],\"target_asset_id\":\"product\",\"target_location\":null,\"base_version_id\":\"product-v1\",\"new_version_id\":\"product-v1:edit-f605875403\",\"output_asset_id\":\"product\",\"artifact_id\":null,\"budget_cap\":{\"max_rounds\":1,\"max_tool_calls\":1,\"max_model_calls\":0,\"max_tokens\":0,\"max_cost_cny\":\"0\"},\"resource_usage\":{\"rounds_used\":1,\"tool_calls_used\":1,\"model_calls_used\":0,\"tokens_used\":0,\"cost_used_cny\":\"0\"},\"generator_version\":\"approved-fact-append-v1\",\"reason\":null,\"error\":null,\"summary\":\"追加已批准事实说明：修正或明确《甲产品》中的事实表达：部署方式\"}],\"candidate_snapshot\":{\"snapshot_id\":\"s:candidate:0c414104d23295279a5f\",\"captured_at\":\"2026-12-29T12:13:31.014544Z\",\"catalog\":{\"snapshot_id\":\"catalog\",\"captured_at\":\"2026-06-01T00:00:00Z\",\"entities\":[{\"entity_id\":\"a\",\"kind\":\"product\",\"canonical_name\":\"甲产品\",\"aliases\":[]},{\"entity_id\":\"b\",\"kind\":\"product\",\"canonical_name\":\"乙产品\",\"aliases\":[]}],\"relations\":[]},\"facts\":[{\"fact\":{\"fact_id\":\"f\",\"entity_id\":\"a\",\"applies_to_version\":null,\"attribute\":\"部署方式\",\"value\":\"支持私有化部署\",\"unit\":null,\"conditions\":[],\"source_ref\":\"产品说明书.md#部署\",\"effective_from\":null,\"effective_to\":null,\"review_status\":\"approved\",\"visibility\":\"public\",\"reviewed_by\":\"product-owner\",\"reviewed_at\":\"2026-12-15T04:00:00Z\"},\"revision\":1,\"recorded_at\":\"2026-06-01T00:00:00Z\",\"supersedes_revision\":null,\"evidence\":{\"quote\":\"私有化部署\",\"locator\":\"白皮书\",\"asset_id\":null,\"asset_version_id\":null}}],\"assets\":[{\"asset_id\":\"product\",\"title\":\"甲产品\",\"kind\":\"webpage\",\"control\":\"owned_editable\",\"visibility\":\"public\",\"subject_entity_ids\":[\"a\"],\"fact_ids\":[],\"source_url\":null,\"versions\":[{\"version_id\":\"product-v1\",\"content\":\"<p>甲产品是ERP系统，提供制造业功能。</p>\",\"content_sha256\":\"e49aaea0ea3de1e615c8f5131bef7641f42931f659426770d2840722f3518a82\",\"captured_at\":\"2026-06-01T00:00:00Z\",\"published_at\":\"2026-06-01\"},{\"version_id\":\"product-v1:edit-f605875403\",\"content\":\"<p>甲产品是ERP系统，提供制造业功能。</p>\\n<section>\\n<h2>已核实信息</h2>\\n<ul>\\n<li>部署方式：支持私有化部署</li>\\n</ul>\\n</section>\",\"content_sha256\":\"f6058754030b2e802e3d6ec54cc2b5db9c252d83ce908314f47717a7f627483c\",\"captured_at\":\"2026-12-29T12:13:31.014544Z\",\"published_at\":null}],\"active_version_id\":\"product-v1:edit-f605875403\"}]},\"verification_ready\":true,\"accepted_snapshot_id\":\"s\",\"accepted_snapshot_unchanged\":true,\"patch_records\":[{\"patch_id\":\"patch-abf24783087f2bbf\",\"action_id\":\"action-47c6636b037e6425\",\"change_kind\":\"edited\",\"asset_id\":\"product\",\"base_version_id\":\"product-v1\",\"new_version_id\":\"product-v1:edit-f605875403\",\"new_content_sha256\":\"f6058754030b2e802e3d6ec54cc2b5db9c252d83ce908314f47717a7f627483c\",\"fact_ids\":[\"f\"],\"summary\":\"追加已批准事实说明：修正或明确《甲产品》中的事实表达：部署方式\",\"generator_version\":\"approved-fact-append-v1\"}],\"evidence_requests\":[],\"correction_tickets\":[],\"resource_usage\":{\"rounds_used\":1,\"tool_calls_used\":1,\"model_calls_used\":0,\"tokens_used\":0,\"cost_used_cny\":\"0\"},\"errors\":[],\"stop_reason\":null,\"summary\":\"完成 1 项行动并生成隔离候选快照，尚未更新已接受快照，等待独立核验。\"}",
+    "company/r1/entity-task-strategy_planning/1/plan": "{\"plan_id\":\"plan-6783e6102fa874df\",\"task_id\":\"entity-task\",\"status\":\"planned\",\"existing_asset_edits_enabled\":true,\"actions\":[{\"action_id\":\"action-47c6636b037e6425\",\"action_type\":\"edit_existing_asset\",\"title\":\"修正或明确《甲产品》中的事实表达：部署方式\",\"gap_ids\":[\"gap-a28fcc3a5e5c7d97\",\"gap-b76526f5729a32d6\",\"gap-be2444fbad38a68a\"],\"query_ids\":[\"q1\"],\"fact_ids\":[\"f\"],\"target_asset_id\":\"product\",\"target_location\":null,\"depends_on_action_ids\":[],\"expected_metrics\":[\"target_mention\"],\"risk_level\":\"medium\",\"risk_notes\":\"现有资产修改可能改变事实表述、版本限定或引用支持。\",\"budget_cap\":{\"max_rounds\":1,\"max_tool_calls\":1,\"max_model_calls\":0,\"max_tokens\":0,\"max_cost_cny\":\"0\"},\"stop_conditions\":[\"独立核验不通过、预算耗尽或复测无改善时停止并保留最近合格版本。\"],\"preconditions\":[\"仅使用任务基准日已批准且公开的事实。\",\"候选改动必须通过独立事实核验和企业审核，未通过不得进入公开语料。\"],\"rationale\":\"合并 3 个差距，覆盖 1 个问题，类别为 fact_error。在授权的已有资产上形成受控修改候选，交由核验和复测决定是否保留。\",\"critical\":true,\"business_priority\":1.0,\"evidence_strength\":0.95,\"affected_query_count\":1}],\"deferred_gaps\":[],\"measurement_failures\":[],\"budget_limits\":{\"max_rounds\":3,\"max_tool_calls\":6,\"max_model_calls\":30,\"max_tokens\":200000,\"max_cost_cny\":null},\"budget_committed\":{\"max_rounds\":1,\"max_tool_calls\":1,\"max_model_calls\":0,\"max_tokens\":0,\"max_cost_cny\":\"0\"},\"stop_conditions\":[\"独立事实核验未通过、来源权限不足或企业审核未通过时不发布。\",\"总预算耗尽、每实体轮次用尽或连续两轮无改善时停止派发。\",\"任何行动不得改写批准事实；只允许基于批准事实修正公开表达。\"],\"summary\":\"规划 1 项行动，处理 3 个差距；0 个差距延期，0 条测量失败。\"}",
+    "company/r1/entity-task-verification/1/verification": "{\"verification_id\":\"verify-1f62bb15fc2eafb9e1db\",\"task_id\":\"entity-task\",\"plan_id\":\"plan-6783e6102fa874df\",\"execution_id\":\"exec-0c414104d23295279a5f\",\"status\":\"pass\",\"execution_verifiable\":true,\"accepted_snapshot_id\":\"s\",\"accepted_snapshot_sha256\":\"b7d66033fc0fefd9e21e0b45e0089434a07d85b69bc6c8cdb96a0ea8fc073bf4\",\"candidate_snapshot_id\":\"s:candidate:0c414104d23295279a5f\",\"candidate_snapshot_sha256\":\"f81cdbe1534a9a5243027dbbfdc0c2b7a774170cda835be57afc61b50eb64c8d\",\"approval\":{\"approval_id\":\"approval-verify-1f62bb15fc2eafb9e1db\",\"task_id\":\"entity-task\",\"plan_id\":\"plan-6783e6102fa874df\",\"execution_id\":\"exec-0c414104d23295279a5f\",\"accepted_snapshot_id\":\"s\",\"accepted_snapshot_sha256\":\"b7d66033fc0fefd9e21e0b45e0089434a07d85b69bc6c8cdb96a0ea8fc073bf4\",\"candidate_snapshot_id\":\"s:candidate:0c414104d23295279a5f\",\"candidate_snapshot_sha256\":\"f81cdbe1534a9a5243027dbbfdc0c2b7a774170cda835be57afc61b50eb64c8d\",\"verification_record_id\":\"verify-1f62bb15fc2eafb9e1db\",\"status\":\"approved\"},\"findings\":[],\"verified_asset_ids\":[\"product\"],\"rolled_back\":false,\"rollback\":null,\"retained_snapshot\":{\"snapshot_id\":\"s\",\"captured_at\":\"2026-06-01T00:00:00Z\",\"catalog\":{\"snapshot_id\":\"catalog\",\"captured_at\":\"2026-06-01T00:00:00Z\",\"entities\":[{\"entity_id\":\"a\",\"kind\":\"product\",\"canonical_name\":\"甲产品\",\"aliases\":[]},{\"entity_id\":\"b\",\"kind\":\"product\",\"canonical_name\":\"乙产品\",\"aliases\":[]}],\"relations\":[]},\"facts\":[{\"fact\":{\"fact_id\":\"f\",\"entity_id\":\"a\",\"applies_to_version\":null,\"attribute\":\"部署方式\",\"value\":\"支持私有化部署\",\"unit\":null,\"conditions\":[],\"source_ref\":\"产品说明书.md#部署\",\"effective_from\":null,\"effective_to\":null,\"review_status\":\"approved\",\"visibility\":\"public\",\"reviewed_by\":\"product-owner\",\"reviewed_at\":\"2026-12-15T04:00:00Z\"},\"revision\":1,\"recorded_at\":\"2026-06-01T00:00:00Z\",\"supersedes_revision\":null,\"evidence\":{\"quote\":\"私有化部署\",\"locator\":\"白皮书\",\"asset_id\":null,\"asset_version_id\":null}}],\"assets\":[{\"asset_id\":\"product\",\"title\":\"甲产品\",\"kind\":\"webpage\",\"control\":\"owned_editable\",\"visibility\":\"public\",\"subject_entity_ids\":[\"a\"],\"fact_ids\":[],\"source_url\":null,\"versions\":[{\"version_id\":\"product-v1\",\"content\":\"<p>甲产品是ERP系统，提供制造业功能。</p>\",\"content_sha256\":\"e49aaea0ea3de1e615c8f5131bef7641f42931f659426770d2840722f3518a82\",\"captured_at\":\"2026-06-01T00:00:00Z\",\"published_at\":\"2026-06-01\"}],\"active_version_id\":\"product-v1\"}]},\"retained_snapshot_sha256\":\"b7d66033fc0fefd9e21e0b45e0089434a07d85b69bc6c8cdb96a0ea8fc073bf4\",\"retained_index\":{\"corpus_id\":\"corpus-8b7c3a61d56f39d3ef1e6ff8c6cfb6e7ccfbadb877860e08c473e541d65e77b8\",\"snapshot_id\":\"s\",\"source_snapshot_sha256\":\"b7d66033fc0fefd9e21e0b45e0089434a07d85b69bc6c8cdb96a0ea8fc073bf4\",\"config_version\":\"char-bm25-v2\",\"document_count\":1,\"chunk_count\":1},\"candidate_index\":{\"corpus_id\":\"corpus-9d1b49bfda31b8b24b4196b4cd83979e1b9660da24462a37fd5639b5d01465a5\",\"snapshot_id\":\"s:candidate:0c414104d23295279a5f\",\"source_snapshot_sha256\":\"f81cdbe1534a9a5243027dbbfdc0c2b7a774170cda835be57afc61b50eb64c8d\",\"config_version\":\"char-bm25-v2\",\"document_count\":1,\"chunk_count\":1},\"retrieval_config\":{\"version\":\"char-bm25-v2\",\"chunk_chars\":280,\"chunk_overlap\":40,\"top_k\":4,\"max_context_chars\":900},\"semantic_checked\":false,\"summary\":\"整组核验通过，签发批准凭据；已接受快照未改变，候选等待复测。\"}",
+    "quality": "{\"by_intent\": {\"discovery\": {\"decidable\": 3, \"decidable_mentions\": 3, \"mentions\": 3, \"total\": 3, \"valid\": 3}}, \"mode\": \"sandbox\", \"passed\": true, \"reasons\": [], \"review_answer_ids\": []}",
+    "review": "{\"review_id\":\"review-4e3a02a3ce68b7c1\",\"change_set\":{\"change_set_id\":\"change-r1-exec-0c414104d23295279a5f\",\"entity_id\":\"a\",\"asset_id\":\"group-a\",\"from_version_id\":\"s\",\"to_version_id\":\"s:candidate:0c414104d23295279a5f\",\"from_content_sha256\":\"ae13696e970a33878b546c73f5ae8e52bee36532d1da3ffdb4064e5b9d56f7d5\",\"to_content_sha256\":\"c73941e5bc66a02570ebd5d899b0621ca5f1d3566e19fcdebb612d4fa6badca8\",\"patch_sha256\":\"70cca5bc97dd43f978690ed7ac06011dc3cdae55eea240fb3474439e92b52a42\",\"fact_ids\":[\"f\"],\"summary\":\"完成 1 项行动并生成隔离候选快照，尚未更新已接受快照，等待独立核验。\"},\"facts_sha256\":\"4f6aa419ee18391efef117ffd967ebab4dce56f1786b8bbffe7ac2603b148000\",\"status\":\"pending\",\"submitted_by\":\"enterprise-master\",\"submitted_at\":\"2026-12-29T12:13:31.019112Z\",\"decided_by\":null,\"decided_at\":null,\"decision_reason\":\"\",\"version_hash\":null}",
+    "review_patch": "{\"patch_id\":\"r1-exec-0c414104d23295279a5f\",\"entity_id\":\"a\",\"asset_id\":\"group-a\",\"from_version_id\":\"s\",\"to_version_id\":\"s:candidate:0c414104d23295279a5f\",\"from_content\":\"{\\\"product\\\": {\\\"captured_at\\\": \\\"2026-06-01T00:00:00Z\\\", \\\"content\\\": \\\"<p>甲产品是ERP系统，提供制造业功能。</p>\\\", \\\"content_sha256\\\": \\\"e49aaea0ea3de1e615c8f5131bef7641f42931f659426770d2840722f3518a82\\\", \\\"published_at\\\": \\\"2026-06-01\\\", \\\"version_id\\\": \\\"product-v1\\\"}}\",\"to_content\":\"{\\\"product\\\": {\\\"captured_at\\\": \\\"2026-12-29T12:13:31.014544Z\\\", \\\"content\\\": \\\"<p>甲产品是ERP系统，提供制造业功能。</p>\\\\n<section>\\\\n<h2>已核实信息</h2>\\\\n<ul>\\\\n<li>部署方式：支持私有化部署</li>\\\\n</ul>\\\\n</section>\\\", \\\"content_sha256\\\": \\\"f6058754030b2e802e3d6ec54cc2b5db9c252d83ce908314f47717a7f627483c\\\", \\\"published_at\\\": null, \\\"version_id\\\": \\\"product-v1:edit-f605875403\\\"}}\",\"fact_ids\":[\"f\"],\"summary\":\"完成 1 项行动并生成隔离候选快照，尚未更新已接受快照，等待独立核验。\"}",
+    "scope": "{\"run_id\":\"r1\",\"entity_id\":\"a\",\"task\":{\"task_id\":\"entity-task\",\"snapshot\":{\"snapshot_id\":\"s\",\"captured_at\":\"2026-06-01T00:00:00Z\",\"catalog\":{\"snapshot_id\":\"catalog\",\"captured_at\":\"2026-06-01T00:00:00Z\",\"entities\":[{\"entity_id\":\"a\",\"kind\":\"product\",\"canonical_name\":\"甲产品\",\"aliases\":[]},{\"entity_id\":\"b\",\"kind\":\"product\",\"canonical_name\":\"乙产品\",\"aliases\":[]}],\"relations\":[]},\"facts\":[{\"fact\":{\"fact_id\":\"f\",\"entity_id\":\"a\",\"applies_to_version\":null,\"attribute\":\"部署方式\",\"value\":\"支持私有化部署\",\"unit\":null,\"conditions\":[],\"source_ref\":\"产品说明书.md#部署\",\"effective_from\":null,\"effective_to\":null,\"review_status\":\"approved\",\"visibility\":\"public\",\"reviewed_by\":\"product-owner\",\"reviewed_at\":\"2026-12-15T04:00:00Z\"},\"revision\":1,\"recorded_at\":\"2026-06-01T00:00:00Z\",\"supersedes_revision\":null,\"evidence\":{\"quote\":\"私有化部署\",\"locator\":\"白皮书\",\"asset_id\":null,\"asset_version_id\":null}}],\"assets\":[{\"asset_id\":\"product\",\"title\":\"甲产品\",\"kind\":\"webpage\",\"control\":\"owned_editable\",\"visibility\":\"public\",\"subject_entity_ids\":[\"a\"],\"fact_ids\":[],\"source_url\":null,\"versions\":[{\"version_id\":\"product-v1\",\"content\":\"<p>甲产品是ERP系统，提供制造业功能。</p>\",\"content_sha256\":\"e49aaea0ea3de1e615c8f5131bef7641f42931f659426770d2840722f3518a82\",\"captured_at\":\"2026-06-01T00:00:00Z\",\"published_at\":\"2026-06-01\"}],\"active_version_id\":\"product-v1\"}]},\"intent_clusters\":[{\"cluster_id\":\"discovery\",\"intent\":\"discovery\",\"queries\":[{\"query_id\":\"q1\",\"text\":\"有哪些支持私有化部署的ERP？\"}]}],\"measurement_plan\":{\"plan_id\":\"plan-v1\",\"version\":\"1\",\"query_version\":\"q-v1\",\"channel_refs\":[\"offline-fixed-corpus\"],\"repeats\":3},\"business_objectives\":[\"成为制造企业选型时的候选\"],\"allowed_actions\":[\"edit_existing_asset\",\"external_correction\"],\"authorized_asset_ids\":[\"product\"],\"budget\":{\"max_rounds\":3,\"max_tool_calls\":6,\"max_model_calls\":30,\"max_tokens\":200000,\"max_cost_cny\":null},\"as_of\":\"2026-06-01\"},\"relevant_fact_ids\":{\"q1\":[\"f\"]},\"measurement_mode\":\"sandbox\",\"sampling\":null,\"min_valid_rate\":0.95,\"min_decidable_rate\":0.95,\"min_valid_per_query\":1,\"edit_tool\":\"approved_fact_insertion\",\"thresholds\":{\"min_improvement_pp\":0.0,\"max_cost_cny\":null,\"require_ci_excludes_zero\":true,\"min_pairs\":1,\"max_regressed_queries\":null},\"deadline\":null,\"judge_version\":null}",
+    "started/diagnosis/1": "8",
+    "started/optimization/1": "12",
+    "started/strategy_planning/1": "10",
+    "started/verification/1": "14"
+  }
+}

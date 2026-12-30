@@ -9,11 +9,13 @@ import hashlib
 from datetime import date, datetime
 from decimal import Decimal
 from enum import Enum
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from .protocols import ALLOWED_TOOLS, PROTOCOL_VERSION
+from .protocols import (
+    ALLOWED_TOOLS, LEGACY_PAGE_PROTOCOL, LEGACY_PAGE_TOOLS, PROTOCOL_VERSION, active_page_tools,
+)
 
 
 class ContractModel(BaseModel):
@@ -22,6 +24,17 @@ class ContractModel(BaseModel):
         frozen=True,
         str_strip_whitespace=True,
     )
+
+
+class VerificationDecision(ContractModel):
+    status: Literal["pass", "reject", "review"]
+    reasons: tuple[str, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _validate_reasons(self) -> Self:
+        if any(not reason.strip() for reason in self.reasons):
+            raise ValueError("核验原因不能为空")
+        return self
 
 
 class FactReviewStatus(str, Enum):
@@ -157,6 +170,26 @@ class Fact(ContractModel):
     reviewed_by: str | None = Field(default=None, min_length=1)
     reviewed_at: datetime | None = None
 
+    @property
+    def display_value(self) -> str:
+        if self.unit and not self.value.endswith(self.unit):
+            return self.value + self.unit
+        return self.value
+
+    def question(self, subject: str) -> str:
+        """公开 FAQ 的问题取自批准字段，不复制开发题或用户原答。"""
+        scope = "、".join(filter(None, (self.applies_to_version, *self.conditions)))
+        prefix = f"在{scope}条件下，" if scope else ""
+        return f"{prefix}{subject}的{self.attribute}是什么？"
+
+    def statement(self) -> str:
+        scope = []
+        if self.applies_to_version:
+            scope.append(f"适用版本：{self.applies_to_version}")
+        scope.extend(f"条件：{condition}" for condition in self.conditions)
+        qualifiers = "（" + "；".join(scope) + "）" if scope else ""
+        return f"{self.attribute}：{self.display_value}{qualifiers}"
+
     @field_validator("conditions")
     @classmethod
     def _valid_conditions(cls, value: tuple[str, ...]) -> tuple[str, ...]:
@@ -291,10 +324,17 @@ class OptimizationTask(ContractModel):
     budget: BudgetLimits
     protocol_version: str = PROTOCOL_VERSION
 
+    def for_execution(self) -> Self:
+        """在旧任务的副本上收窄授权，存档版本及权限原样保留。"""
+        allowed = active_page_tools(self.allowed_tools)
+        if self.protocol_version == PROTOCOL_VERSION and allowed == self.allowed_tools:
+            return self
+        return self.model_copy(update={"protocol_version": PROTOCOL_VERSION, "allowed_tools": allowed})
+
     @model_validator(mode="after")
     def _validate_task(self) -> Self:
-        if self.protocol_version != PROTOCOL_VERSION:
-            raise ValueError(f"protocol_version 必须为 {PROTOCOL_VERSION}")
+        if self.protocol_version not in {PROTOCOL_VERSION, LEGACY_PAGE_PROTOCOL}:
+            raise ValueError(f"未知单页 protocol_version，当前版本为 {PROTOCOL_VERSION}")
         if self.original_version.entity_id != self.entity_id:
             raise ValueError("原始内容版本的 entity_id 与任务不一致")
         fact_ids = [fact.fact_id for fact in self.approved_facts]
@@ -313,7 +353,8 @@ class OptimizationTask(ContractModel):
         query_ids = [query.query_id for query in self.queries]
         if len(set(query_ids)) != len(query_ids):
             raise ValueError("queries 不能包含重复 query_id")
-        unknown_tools = set(self.allowed_tools) - set(ALLOWED_TOOLS)
+        tools = LEGACY_PAGE_TOOLS if self.protocol_version == LEGACY_PAGE_PROTOCOL else ALLOWED_TOOLS
+        unknown_tools = self.allowed_tools - tools
         if unknown_tools:
-            raise ValueError("工具不在 M0.2 白名单中：" + ", ".join(sorted(unknown_tools)))
+            raise ValueError("工具不在单页白名单中：" + ", ".join(sorted(unknown_tools)))
         return self

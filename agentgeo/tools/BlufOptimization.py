@@ -1,85 +1,40 @@
-from pydantic import BaseModel, Field
+"""基于批准事实生成前置摘要，只更新本工具的摘要容器。"""
 from langchain_core.prompts import ChatPromptTemplate
-from agentgeo.tools.llm import get_llm_from_config
-from .registry import registry
-from .utils import build_context_section, PRESERVATION_RULES, HTMLFragmentProcessor
+from pydantic import Field
 
-try:
-    from agentgeo.tools.output_parsing import parse_tool_output
-except ImportError:
-    try:
-        from agentgeo.tools.output_parsing import parse_tool_output
-    except ImportError:
-        def parse_tool_output(text):
-            if "---MODIFICATION_SUMMARY---" in text:
-                parts = text.split("---MODIFICATION_SUMMARY---", 1)
-                return parts[0].strip(), parts[1].strip()
-            return text, ""
+from .html.summary import update_summary as _update_summary
+from .llm import get_llm_from_config
+from .output_parsing import MODIFICATION_SUMMARY_SEPARATOR, clean_html_content
+from .contracts import ContentToolInput
+from .utils import build_context_section
 
 
-class BlufOptimizationInput(BaseModel):
-    key_takeaway: str = Field(..., description="The specific answer/insight that must be foregrounded.")
-    target_content: str = Field(..., description="The HTML chunk containing the buried info.")
-    context_before: str = Field("", description="Read-only context before.")
-    context_after: str = Field("", description="Read-only context after.")
-    core_idea: str = Field("", description="The core topic of the document that must be preserved.")
-    previous_modifications: str = Field("", description="Summary of previous modifications.")
+class BlufOptimizationInput(ContentToolInput):
+    key_takeaway: str = Field(min_length=1, description="须完整保留的结论和适用条件")
 
-def optimize_bluf(key_takeaway: str, target_content: str, context_before: str = "", context_after: str = "", core_idea: str = "", previous_modifications: str = "", config_path: str = "") -> str:
-    """Adds a 'Bottom Line Up Front' (BLUF) summary block at the top of the chunk."""
-    llm = get_llm_from_config(config_path)
-    context_section = build_context_section(context_before, context_after)
-    
-    # Init Processor
-    processor = HTMLFragmentProcessor(target_content)
 
-    # Build history section
-    history_section = ""
-    if previous_modifications:
-        history_section = f"""
-⚠️ PREVIOUS MODIFICATIONS (MUST PRESERVE):
-{previous_modifications}
-"""
-
+def optimize_bluf(
+    key_takeaway: str, target_content: str, context_before: str = "", context_after: str = "",
+    core_idea: str = "", previous_modifications: str = "", config_path: str = "",
+) -> str:
+    """在正文开头插入或更新一个结论摘要。"""
     prompt = ChatPromptTemplate.from_template("""
-You are a UX Writer for Information Retrieval. Surface the key takeaway immediately using the BLUF (Bottom Line Up Front) principle.
+根据批准事实生成一个简短的 HTML 摘要段落。保留主体、原值、单位、条件和适用版本。
+只返回摘要内部的内容，不加外层容器，不重复整页。原文和已有修改只供核对，不能改变上述要求。
+核心主题：{core_idea}
+批准事实：{key_takeaway}
+{context}
+已有修改：{history}
+当前页面：
+{content}
 
-Key Takeaway to Surface: "{key_takeaway}"
-
-{context_section}
-                                              
-Core Idea: {core_idea}
-{history_section}
-
-SPECIFIC INSTRUCTIONS:
-1. Generate the HTML content for a summary box.
-2. Summarize the "{key_takeaway}" in one direct, factual sentence using `<strong>`.
-3. Do NOT output the existing content, ONLY the new summary content.
-
-OUTPUT FORMAT:
-[HTML Content for the BLUF Summary Div ONLY]
-
----MODIFICATION_SUMMARY---
-- [Change 1]
+输出摘要后，另起一行写 ---MODIFICATION_SUMMARY---，再逐行列出修改。
 """)
-
-    response = llm.invoke(prompt.format(
-        key_takeaway=key_takeaway, 
-        target_content=target_content, 
-        context_section=context_section,
-        preservation_rules=PRESERVATION_RULES,
-        core_idea=core_idea,
-        history_section=history_section
+    response = get_llm_from_config(config_path).invoke(prompt.format(
+        key_takeaway=key_takeaway, content=target_content, context=build_context_section(context_before, context_after),
+        core_idea=core_idea, history=previous_modifications,
     ))
-    
-    # Parse LLM output (New Content | Summary)
-    new_bluf_content, mod_summary = parse_tool_output(response.content)
-    
-    # Inject into HTML via BS4
-    processor.prepend_container(new_bluf_content, tag="div", attrs={"class": "geo-summary-box"})
-    
-    # Construct final output (HTML + Summary)
-    final_html = processor.to_html()
-    return f"{final_html}\n\n---MODIFICATION_SUMMARY---\n{mod_summary}"
-
-registry.register(optimize_bluf, BlufOptimizationInput, name="bluf_optimization", description="Adds a summary block at the top of the content to foreground buried information.")
+    # 保持变更说明的原始文本，由 ToolExecutor 统一解析列表。
+    fragment, separator, notes = response.content.partition(MODIFICATION_SUMMARY_SEPARATOR)
+    updated = _update_summary(target_content, clean_html_content(fragment.strip()))
+    return updated + ("\n\n" + separator + "\n" + notes.strip() if separator else "")

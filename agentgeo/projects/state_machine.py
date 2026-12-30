@@ -4,6 +4,14 @@ from __future__ import annotations
 from .contracts import ProjectTaskState
 
 
+class TaskTransitionError(ValueError):
+    pass
+
+
+class TaskBudgetExceeded(TaskTransitionError):
+    pass
+
+
 CORE_TRANSITIONS: dict[ProjectTaskState, frozenset[ProjectTaskState]] = {
     ProjectTaskState.DRAFT: frozenset(
         {ProjectTaskState.APPROVED, ProjectTaskState.CANCELLED}
@@ -21,16 +29,30 @@ CORE_TRANSITIONS: dict[ProjectTaskState, frozenset[ProjectTaskState]] = {
     ProjectTaskState.ANALYZED: frozenset(
         {
             ProjectTaskState.EDITING,
+            ProjectTaskState.DIAGNOSING,
             ProjectTaskState.REPORTED,
             ProjectTaskState.CANCELLED,
         }
     ),
+    ProjectTaskState.DIAGNOSING: frozenset({ProjectTaskState.PLANNING}),
+    ProjectTaskState.PLANNING: frozenset({
+        ProjectTaskState.GENERATING, ProjectTaskState.OBSERVING, ProjectTaskState.BLOCKED,
+    }),
+    ProjectTaskState.GENERATING: frozenset({
+        ProjectTaskState.VERIFYING, ProjectTaskState.OBSERVING, ProjectTaskState.BLOCKED,
+    }),
+    ProjectTaskState.VERIFYING: frozenset({
+        ProjectTaskState.GENERATING, ProjectTaskState.REVIEWING, ProjectTaskState.BLOCKED,
+    }),
+    ProjectTaskState.OBSERVING: frozenset({ProjectTaskState.REPORTED}),
+    ProjectTaskState.DECIDING: frozenset({ProjectTaskState.REPORTED}),
     ProjectTaskState.EDITING: frozenset(
         {ProjectTaskState.REVIEWING, ProjectTaskState.CANCELLED}
     ),
     ProjectTaskState.REVIEWING: frozenset(
         {
             ProjectTaskState.AWAITING_PUBLISH,
+            ProjectTaskState.BLOCKED,
             ProjectTaskState.EDITING,
             ProjectTaskState.CANCELLED,
         }
@@ -51,6 +73,7 @@ CORE_TRANSITIONS: dict[ProjectTaskState, frozenset[ProjectTaskState]] = {
     ProjectTaskState.REMEASURING: frozenset(
         {
             ProjectTaskState.REPORTED,
+            ProjectTaskState.DECIDING,
             ProjectTaskState.ANALYZED,
             ProjectTaskState.CANCELLED,
         }
@@ -67,6 +90,12 @@ CORE_TRANSITIONS: dict[ProjectTaskState, frozenset[ProjectTaskState]] = {
 PAUSABLE_STATES = frozenset(
     {
         ProjectTaskState.APPROVED,
+        ProjectTaskState.DIAGNOSING,
+        ProjectTaskState.PLANNING,
+        ProjectTaskState.GENERATING,
+        ProjectTaskState.VERIFYING,
+        ProjectTaskState.OBSERVING,
+        ProjectTaskState.DECIDING,
         ProjectTaskState.MEASURING,
         ProjectTaskState.ANALYZED,
         ProjectTaskState.EDITING,

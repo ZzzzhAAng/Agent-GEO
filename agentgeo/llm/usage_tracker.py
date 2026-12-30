@@ -1,6 +1,8 @@
 """线程安全的调用次数、Token 和费用预算跟踪。"""
 from __future__ import annotations
 
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from decimal import Decimal
 from threading import Lock
@@ -71,21 +73,44 @@ class ModelCallReservation:
             if cost_cny is None
             else Decimal(str(cost_cny))
         )
-        if actual_tokens < 0 or actual_cost < 0:
+        if actual_tokens < 0 or not actual_cost.is_finite() or actual_cost < 0:
             raise ValueError("Token 用量和费用不能为负数")
-        self._tracker._settle_reservation(self, actual_tokens, actual_cost)
-        self._settled = True
+        self._tracker._settle_reservation(
+            self, actual_tokens, actual_cost,
+            unknown=tokens is None or (self.reserved_cost > 0 and cost_cny is None),
+        )
 
 
 class BudgetTracker:
-    def __init__(self, limits: BudgetLimits):
+    def __init__(self, limits: BudgetLimits, *, require_reconciliation: bool = False):
         self.limits = limits
+        self._strict = require_reconciliation
+        self._pending = 0
         self._lock = Lock()
+        self._task_caps = ContextVar("task_caps", default=None)
         self._rounds_used = 0
         self._tool_calls_used = 0
         self._model_calls_used = 0
         self._tokens_used = 0
         self._cost_used = Decimal("0")
+
+    @property
+    def requires_reconciliation(self) -> bool:
+        with self._lock:
+            return self._strict and self._pending > 0
+
+    @contextmanager
+    def task_limits(self, calls: int, tokens: int):
+        before = self.snapshot()
+        caps = (before.model_calls_used + calls, before.tokens_used + tokens)
+        parent = self._task_caps.get()
+        if parent is not None:
+            caps = (min(caps[0], parent[0]), min(caps[1], parent[1]))
+        token = self._task_caps.set(caps)
+        try:
+            yield
+        finally:
+            self._task_caps.reset(token)
 
     def consume_round(self) -> None:
         with self._lock:
@@ -118,10 +143,17 @@ class BudgetTracker:
     ) -> ModelCallReservation:
         if estimated_tokens < 0:
             raise ValueError("预估 Token 不能为负数")
-        if estimated_cost_cny is not None and estimated_cost_cny < 0:
+        if estimated_cost_cny is not None and (not estimated_cost_cny.is_finite() or estimated_cost_cny < 0):
             raise ValueError("预估费用不能为负数")
         with self._lock:
+            if self._strict and self._pending:
+                raise BudgetExceeded("pending_reconciliation", 0, self._pending, self._pending)
             requested_calls = self._model_calls_used + 1
+            caps = self._task_caps.get()
+            if caps and requested_calls > caps[0]:
+                raise BudgetExceeded("task_model_calls", caps[0], requested_calls, self._model_calls_used)
+            if caps and self._tokens_used + estimated_tokens > caps[1]:
+                raise BudgetExceeded("task_tokens", caps[1], self._tokens_used + estimated_tokens, self._tokens_used)
             if requested_calls > self.limits.max_model_calls:
                 raise BudgetExceeded(
                     "model_calls",
@@ -130,7 +162,7 @@ class BudgetTracker:
                     self._model_calls_used,
                 )
             requested_tokens = self._tokens_used + estimated_tokens
-            if requested_tokens > self.limits.max_tokens:
+            if self._tokens_used >= self.limits.max_tokens or requested_tokens > self.limits.max_tokens:
                 raise BudgetExceeded(
                     "tokens",
                     self.limits.max_tokens,
@@ -150,6 +182,7 @@ class BudgetTracker:
                     )
             else:
                 requested_cost = self._cost_used + (estimated_cost_cny or Decimal("0"))
+            self._pending += 1
             self._model_calls_used = requested_calls
             self._tokens_used = requested_tokens
             self._cost_used = requested_cost
@@ -164,8 +197,14 @@ class BudgetTracker:
         reservation: ModelCallReservation,
         actual_tokens: int,
         actual_cost: Decimal,
+        *, unknown: bool,
     ) -> None:
         with self._lock:
+            if reservation._settled:
+                raise RuntimeError("模型调用额度已经结算")
+            reservation._settled = True
+            if not unknown:
+                self._pending -= 1
             self._tokens_used += actual_tokens - reservation.reserved_tokens
             self._cost_used += actual_cost - reservation.reserved_cost
 

@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime
 from decimal import Decimal
 from enum import Enum
 from typing import Literal, Self
@@ -15,6 +15,7 @@ from typing import Literal, Self
 from pydantic import Field, field_validator, model_validator
 
 from agentgeo.core import ContractModel, sha256_text
+from agentgeo.core.protocols import EntityEditTool
 
 
 def _aware(value: datetime) -> datetime:
@@ -40,6 +41,12 @@ class ProjectTaskState(str, Enum):
     APPROVED = "approved"
     MEASURING = "measuring"
     ANALYZED = "analyzed"
+    DIAGNOSING = "diagnosing"
+    PLANNING = "planning"
+    GENERATING = "generating"
+    VERIFYING = "verifying"
+    DECIDING = "deciding"
+    OBSERVING = "observing"
     EDITING = "editing"
     REVIEWING = "reviewing"
     AWAITING_PUBLISH = "awaiting_publish"
@@ -62,9 +69,11 @@ class ProjectProfile(ContractModel):
     aliases: tuple[str, ...] = ()
     website_url: str | None = None
     product: str = Field(min_length=1)
+    product_entity_id: str | None = Field(default=None, min_length=1)
     target_customers: tuple[str, ...] = ()
     competitors: tuple[str, ...] = ()
     business_objectives: tuple[str, ...] = Field(min_length=1)
+    allowed_edit_tools: tuple[EntityEditTool, ...] | None = Field(default=None, exclude_if=lambda v: v is None)
     source_refs: tuple[str, ...] = Field(min_length=1)
     created_at: datetime
 
@@ -103,6 +112,7 @@ class ProjectProfile(ContractModel):
 
 
 class QuerySpec(ContractModel):
+    relevant_fact_ids: tuple[str, ...] = ()
     query_id: str = Field(min_length=1)
     text: str = Field(min_length=1)
     intent: VisibilityIntent
@@ -197,23 +207,32 @@ class MeasurementBudget(ContractModel):
 
 
 class BudgetUsage(ContractModel):
+    rounds: int = Field(default=0, ge=0)
+    tool_calls: int = Field(default=0, ge=0)
     model_calls: int = Field(default=0, ge=0)
     prompt_tokens: int = Field(default=0, ge=0)
+    unclassified_tokens: int = Field(default=0, ge=0)
     completion_tokens: int = Field(default=0, ge=0)
     web_searches: int = Field(default=0, ge=0)
     cost_cny: Decimal = Field(default=Decimal("0"), ge=0)
+    # 未核实的字段为已知下限，不能把默认零值视为已经结清。
+    incomplete_fields: tuple[Literal["tokens", "web_searches", "cost_cny"], ...] = ()
 
     @property
     def total_tokens(self) -> int:
-        return self.prompt_tokens + self.completion_tokens
+        return self.prompt_tokens + self.completion_tokens + self.unclassified_tokens
 
     def add(self, delta: "BudgetUsage") -> "BudgetUsage":
         return BudgetUsage(
+            rounds=self.rounds + delta.rounds,
+            tool_calls=self.tool_calls + delta.tool_calls,
             model_calls=self.model_calls + delta.model_calls,
             prompt_tokens=self.prompt_tokens + delta.prompt_tokens,
+            unclassified_tokens=self.unclassified_tokens + delta.unclassified_tokens,
             completion_tokens=self.completion_tokens + delta.completion_tokens,
             web_searches=self.web_searches + delta.web_searches,
             cost_cny=self.cost_cny + delta.cost_cny,
+            incomplete_fields=tuple(sorted(set(self.incomplete_fields) | set(delta.incomplete_fields))),
         )
 
     def exceeds(self, budget: MeasurementBudget) -> bool:
@@ -270,6 +289,7 @@ class ChannelProfile(ContractModel):
 
 
 class TaskPlan(ContractModel):
+    entity_scope_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     plan_id: str = Field(min_length=1)
     plan_version: str = Field(min_length=1)
     project: ProjectProfile
@@ -285,8 +305,17 @@ class TaskPlan(ContractModel):
         return _aware(value)
 
     def canonical_payload(self) -> str:
+        payload = self.model_dump(mode="json")
+        # 兼容尚未绑定产品 ID 的历史计划，不改变旧版本的摘要。
+        if self.entity_scope_sha256 is None:
+            payload.pop("entity_scope_sha256")
+        for question in payload["queries"]["queries"]:
+            if not question["relevant_fact_ids"]:
+                question.pop("relevant_fact_ids")
+        if self.project.product_entity_id is None:
+            payload["project"].pop("product_entity_id")
         return json.dumps(
-            self.model_dump(mode="json"),
+            payload,
             ensure_ascii=False,
             sort_keys=True,
             separators=(",", ":"),
@@ -364,6 +393,7 @@ class TaskDocument(ContractModel):
     schema_version: str = "m4-project-task-v1"
     task: TaskRecord
     events: tuple[AuditEvent, ...] = ()
+    artifacts: dict[str, str] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _audit_consistency(self) -> Self:

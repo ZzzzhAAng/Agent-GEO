@@ -181,18 +181,9 @@ class OpenAICompatibleModel:
         tokens = (
             usage.total_tokens
             if usage is not None and usage.total_tokens is not None
-            else reservation.reserved_tokens
+            else None
         )
-        cost = None
-        if (
-            self._pricing is not None
-            and usage is not None
-            and usage.prompt_tokens is not None
-            and usage.completion_tokens is not None
-        ):
-            cost = self._pricing.estimate_cost(
-                usage.prompt_tokens, usage.completion_tokens
-            )
+        cost = self._pricing.estimate_usage(usage) if self._pricing else None
         reservation.settle(tokens=tokens, cost_cny=cost)
 
     def _settle_failure(self, reservation, exc: Exception) -> None:

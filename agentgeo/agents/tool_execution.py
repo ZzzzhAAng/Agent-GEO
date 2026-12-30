@@ -1,7 +1,6 @@
 """执行内容优化工具的最小端口。
 
-核心 Agent 只依赖这个协议。具体的工具实现（例如旧研究引擎里的工具注册表）
-由调用方通过 ``tool_executor`` 注入，核心包不导入它。
+调用方可注入 ``tool_executor``，未提供时由模型编辑适配器按需加载正式工具。
 """
 from __future__ import annotations
 

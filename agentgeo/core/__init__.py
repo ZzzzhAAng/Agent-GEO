@@ -14,6 +14,7 @@ from .models import (
     SampleStatus,
     SourceAssignment,
     TokenUsage,
+    VerificationDecision,
     sha256_text,
 )
 from .protocols import (
@@ -43,5 +44,6 @@ __all__ = [
     "SampleStatus",
     "SourceAssignment",
     "TokenUsage",
+    "VerificationDecision",
     "sha256_text",
 ]

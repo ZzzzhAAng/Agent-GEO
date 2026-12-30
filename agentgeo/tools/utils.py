@@ -1,41 +1,5 @@
+"""编辑工具共用的上下文与原文保留规则。"""
 
-from bs4 import BeautifulSoup
-
-class HTMLFragmentProcessor:
-    """
-    Helper class to inspect and modify HTML fragments using BeautifulSoup.
-    Allows tools to operate on specific parts of the DOM without rewriting the whole string.
-    """
-    def __init__(self, html_content: str):
-        # Use a wrapper div to ensure we can handle multiple top-level elements if necessary
-        # but for fragments, usually parser takes it okay. 
-        self.soup = BeautifulSoup(html_content, 'html.parser')
-
-    def get_text_content(self) -> str:
-        """Returns clean text content for LLM context."""
-        return self.soup.get_text(separator=" ", strip=True)
-
-    def prepend_container(self, content: str, tag='div', **attrs):
-        """Prepends a new container with the given content at the top."""
-        new_tag = self.soup.new_tag(tag, **attrs)
-        
-        # Parse content as HTML chunk
-        inner_soup = BeautifulSoup(content, 'html.parser')
-        
-        # If inner soup has body (full doc parsed), take body children, else take all
-        if inner_soup.body:
-             children = list(inner_soup.body.children)
-        else:
-             children = list(inner_soup.children)
-             
-        for child in children:
-            new_tag.append(child)
-        
-        self.soup.insert(0, new_tag)
-
-    def to_html(self) -> str:
-        """Returns the modified HTML string."""
-        return str(self.soup)
 
 def build_context_section(context_before: str, context_after: str) -> str:
     """Helper to build the read-only context string."""

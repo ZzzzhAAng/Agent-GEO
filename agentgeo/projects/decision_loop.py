@@ -14,6 +14,8 @@ from agentgeo.core import ContractModel
 
 
 class NoActionReason(str, Enum):
+    NO_GAP = "no_gap"
+    NO_CONTENT_CHANGE = "no_content_change"
     INSUFFICIENT_EVIDENCE = "insufficient_evidence"
     FACT_RISK = "fact_risk"
 

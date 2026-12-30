@@ -1,0 +1,72 @@
+{
+  "original": {
+    "version_id": "product-v1",
+    "entity_id": "product",
+    "version_number": 1,
+    "parent_version_id": null,
+    "html": "<article><h1>示例产品</h1><section id=\"plans\"><p>部署方式</p><p>标准版：仅支持公有云部署。企业版：支持私有化部署。</p><p>试用期限</p><p>企业版的试用期限为30天。</p></section><p>数据导出支持CSV格式。</p><a href=\"/docs\">使用手册</a></article>",
+    "content_sha256": "50178352fedea9073f2e39cef370afb782e71230f423af863f58bd7fd6f91490",
+    "created_at": "2026-12-01T00:00:00Z"
+  },
+  "target_element_id": "plans",
+  "development": {
+    "query_id": "d1",
+    "text": "如何快速查找各套餐的说明？",
+    "cluster_id": "overview"
+  },
+  "holdout": [
+    {
+      "query_id": "h1",
+      "text": "标准版能选什么部署方式，支持公有云吗？",
+      "cluster_id": "deployment",
+      "expected_excerpt": "标准版：仅支持公有云部署"
+    },
+    {
+      "query_id": "h2",
+      "text": "企业版支持私有化部署吗？",
+      "cluster_id": "deployment",
+      "expected_excerpt": "企业版：支持私有化部署"
+    },
+    {
+      "query_id": "h3",
+      "text": "企业版的试用期限是几天？",
+      "cluster_id": "trial",
+      "expected_excerpt": "企业版的试用期限为30天"
+    },
+    {
+      "query_id": "h4",
+      "text": "数据导出支持哪种格式？",
+      "cluster_id": "export",
+      "expected_excerpt": "数据导出支持CSV格式"
+    }
+  ],
+  "retrieval": {
+    "version": "char-bm25-v2",
+    "chunk_chars": 280,
+    "chunk_overlap": 40,
+    "top_k": 4,
+    "max_context_chars": 900
+  },
+  "budget": {
+    "max_rounds": 2,
+    "max_tool_calls": 2,
+    "max_model_calls": 2,
+    "max_tokens": 1000,
+    "max_cost_cny": "0.01"
+  },
+  "replay": {
+    "model": "offline-structure-example",
+    "replies": [
+      {
+        "content": "<article><h1>示例产品</h1><section id=\"plans\"><h2>部署方式</h2><h3>标准版：</h3><p>仅支持公有云部署。</p><h3>企业版：</h3><p>支持私有化部署。</p><h2>试用期限</h2><p>企业版的试用期限为30天。</p></section><p>数据导出支持CSV格式。</p><a href=\"/docs\">使用手册</a></article>",
+        "tokens": 160,
+        "cost_cny": "0.0001"
+      },
+      {
+        "content": "<article><h1>示例产品</h1><section id=\"plans\"><h2>部署方式</h2><h3>标准版：</h3><p>仅支持公有云部署。</p><h3>企业版：</h3><p>支持私有化部署。</p><h2>试用期限</h2><p>企业版的试用期限为30天。</p></section><p>数据导出支持CSV格式。</p><a href=\"/docs\">使用手册</a></article>",
+        "tokens": 160,
+        "cost_cny": "0.0001"
+      }
+    ]
+  }
+}

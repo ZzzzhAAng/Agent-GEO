@@ -8,7 +8,7 @@ from typing import List, Tuple
 MODIFICATION_SUMMARY_SEPARATOR = "---MODIFICATION_SUMMARY---"
 
 
-def _clean_html_content(content: str) -> str:
+def clean_html_content(content: str) -> str:
     """
     Clean HTML content from LLM output
 
@@ -65,7 +65,7 @@ def parse_tool_output(raw_output: str) -> Tuple[str, List[str]]:
         summary_section = ""
 
     # Clean code block markers (LLM may return ```html ... ```)
-    content = _clean_html_content(content)
+    content = clean_html_content(content)
 
     # Parse list of changes
     key_changes = []

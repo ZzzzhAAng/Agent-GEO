@@ -1,88 +1,36 @@
-from .assessment_agent import AssessmentAgent, AssessmentEvaluator
-from .contracts import (
-    ActionPlan,
-    AssessmentOutcome,
-    ComparisonAnalysis,
-    DecisionInput,
-    DecisionResult,
-    DecisionThresholds,
-    DecisionVerificationResult,
-    DiagnosisDecision,
-    DiagnosisHypothesis,
-    ExpectedMetric,
-    FailureAttribution,
-    IterativeOptimizationResult,
-    OptimizationResult,
-    RankedAction,
-    RiskAssessment,
-    RoundDecision,
-    StrategyConstraints,
-    StrategyPlan,
-    ToolDecision,
-    VersionMetrics,
-    VerificationDecision,
-)
-from .decision_agent import DecisionAgent
-from .diagnosis_agent import DiagnosisAgent
-from .master_agent import MasterAgent
-from .observation_agent import ClaimObservationAgent
-from .optimization_agent import OptimizationAgent, OptimizationAttempt
-from .group_verification_agent import ModelGroupSemanticVerifier
-from .retrieval_answerer import RetrievalAnswerer
-from .strategy_planning_agent import StrategyPlanningAgent
-from .task_graph import (
-    AgentTask,
-    AgentType,
-    ContextPermissionError,
-    ExecutionContext,
-    SimpleTaskExecutor,
-    TaskBudget,
-    TaskResult,
-    TaskStatus,
-    TaskUsage,
-)
-from .verification_agent import VerificationAgent
+from agentgeo import _package_exports
 
-__all__ = [
-    "ActionPlan",
-    "AgentTask",
-    "AgentType",
-    "AssessmentAgent",
-    "AssessmentEvaluator",
-    "AssessmentOutcome",
-    "ComparisonAnalysis",
-    "ContextPermissionError",
-    "DecisionAgent",
-    "DecisionInput",
-    "DecisionResult",
-    "DecisionThresholds",
-    "DecisionVerificationResult",
-    "DiagnosisHypothesis",
-    "ExecutionContext",
-    "ExpectedMetric",
-    "SimpleTaskExecutor",
-    "TaskBudget",
-    "TaskResult",
-    "TaskStatus",
-    "TaskUsage",
-    "ClaimObservationAgent",
-    "DiagnosisAgent",
-    "DiagnosisDecision",
-    "IterativeOptimizationResult",
-    "MasterAgent",
-    "OptimizationAgent",
-    "OptimizationAttempt",
-    "OptimizationResult",
-    "RankedAction",
-    "RiskAssessment",
-    "RoundDecision",
-    "StrategyConstraints",
-    "StrategyPlan",
-    "StrategyPlanningAgent",
-    "RetrievalAnswerer",
-    "ModelGroupSemanticVerifier",
-    "ToolDecision",
-    "VersionMetrics",
-    "VerificationAgent",
-    "VerificationDecision",
-]
+
+__all__, __getattr__, __dir__ = _package_exports(globals(), {
+    "agentgeo.agents.contracts": (
+        "ActionPlan", "ComparisonAnalysis", "DecisionInput", "DecisionResult", "DecisionThresholds",
+        "DecisionVerificationResult", "DiagnosisDecision", "DiagnosisHypothesis", "ExpectedMetric",
+        "FailureAttribution", "RankedAction", "RiskAssessment", "StrategyConstraints",
+        "StrategyPlan", "ToolDecision",
+    ),
+    "agentgeo.core.models": ("VerificationDecision",),
+    "agentgeo.agents.adapters.observation": ("ClaimObservationAgent",),
+    "agentgeo.agents.adapters.group_verification": ("ModelGroupSemanticVerifier",),
+    "agentgeo.agents.adapters.retrieval_answerer": ("RetrievalAnswerer",),
+    "agentgeo.agents.decision": ("DecisionAgent",),
+    "agentgeo.agents.diagnosis": ("DiagnosisAgent",),
+    "agentgeo.agents.optimization": ("OptimizationAgent", "OptimizationAttempt"),
+    "agentgeo.agents.strategy": ("StrategyPlanningAgent",),
+    "agentgeo.agents.verification": ("VerificationAgent",),
+    "agentgeo.orchestration.context": (
+        "AgentTask", "AgentType", "ContextPermissionError", "ExecutionContext", "TaskBudget",
+        "TaskResult", "TaskStatus", "TaskUsage",
+    ),
+    "agentgeo.orchestration.task_executor": ("SimpleTaskExecutor",),
+    "agentgeo.page.contracts": (
+        "AssessmentOutcome", "IterativeOptimizationResult", "OptimizationResult", "RoundDecision",
+        "VersionMetrics",
+    ),
+    "agentgeo.page.assessment": ("AssessmentAgent", "AssessmentEvaluator"),
+    "agentgeo.page.master": ("MasterAgent",),
+}, {
+    "PageMasterAgent": "agentgeo.page.master.MasterAgent",
+})
+
+# 保留旧版显式导入和通配导入各自的名称范围。
+__all__.remove("FailureAttribution")

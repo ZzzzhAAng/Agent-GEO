@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 
+from agentgeo.core import ContentVersion, Fact
 from agentgeo.llm import (
     BudgetLedger,
     BudgetTracker,
@@ -16,6 +17,15 @@ from agentgeo.llm import (
 
 class AgentOutputError(RuntimeError):
     """模型没有返回可用的结构化决策。"""
+
+
+def check_page_facts(version: ContentVersion, facts: tuple[Fact, ...]) -> None:
+    """在向单页诊断、编辑或核验模型提供上下文之前核对事实。"""
+    if len({f.fact_id for f in facts}) != len(facts) or any(
+        f.entity_id != version.entity_id or f.review_status != "approved"
+        or f.visibility != "public" for f in facts
+    ):
+        raise AgentOutputError("事实重复、跨实体或未批准公开")
 
 
 def _extract_json_object(text: str) -> str:

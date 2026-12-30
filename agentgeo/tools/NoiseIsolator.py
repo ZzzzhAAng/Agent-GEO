@@ -1,15 +1,10 @@
-from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
 from agentgeo.tools.llm import get_llm_from_config
-from .registry import registry
+from .contracts import ContentToolInput
 from .utils import build_context_section, PRESERVATION_RULES
 
-class NoiseIsolationInput(BaseModel):
-    target_content: str = Field(..., description="HTML chunk containing mixed content and noise.")
-    context_before: str = Field("", description="Read-only context before.")
-    context_after: str = Field("", description="Read-only context after.")
-    core_idea: str = Field("", description="The core topic of the document that must be preserved.")
-    previous_modifications: str = Field("", description="Summary of previous modifications.")
+class NoiseIsolationInput(ContentToolInput):
+    pass
 
 def isolate_noise(target_content: str, context_before: str = "", context_after: str = "", core_idea: str = "", previous_modifications: str = "", config_path: str = "") -> str:
     """Wraps non-semantic content (nav, ads) in <aside> or <nav> tags."""
@@ -63,5 +58,3 @@ OUTPUT FORMAT:
         history_section=history_section
     ))
     return response.content
-
-registry.register(isolate_noise, NoiseIsolationInput, name="noise_isolation", description="Wraps boilerplate/noise in semantic tags (aside, nav) to help parsers focus on main content.")

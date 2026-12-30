@@ -1,60 +1,19 @@
-from .base import (
-    ChatMessage,
-    ChatModel,
-    ChatRequest,
-    ChatResponse,
-    ModelConfigError,
-    ModelInvocationError,
-    ResponseFormat,
-    TokenPricing,
-)
-from .factory import (
-    ModelRouter,
-    ProviderProfile,
-    build_model,
-    build_router,
-)
-from .openai_compatible import OpenAICompatibleModel
-from .compat import LLMCallRecorder, PlatformChatLLM
-from .budget_ledger import (
-    BudgetLedger,
-    BudgetLedgerConflict,
-    BudgetLedgerCorrupt,
-    BudgetLedgerError,
-    LedgerBudgetSnapshot,
-    LedgerModelCallReservation,
-)
-from .usage_tracker import (
-    BudgetExceeded,
-    BudgetSnapshot,
-    BudgetTracker,
-    ModelCallReservation,
-)
+from agentgeo import _package_exports
 
-__all__ = [
-    "BudgetExceeded",
-    "BudgetLedger",
-    "BudgetLedgerConflict",
-    "BudgetLedgerCorrupt",
-    "BudgetLedgerError",
-    "BudgetSnapshot",
-    "BudgetTracker",
-    "ChatMessage",
-    "ChatModel",
-    "ChatRequest",
-    "ChatResponse",
-    "ModelCallReservation",
-    "ModelConfigError",
-    "ModelInvocationError",
-    "ModelRouter",
-    "LLMCallRecorder",
-    "LedgerBudgetSnapshot",
-    "LedgerModelCallReservation",
-    "OpenAICompatibleModel",
-    "PlatformChatLLM",
-    "ProviderProfile",
-    "ResponseFormat",
-    "TokenPricing",
-    "build_model",
-    "build_router",
-]
+
+__all__, __getattr__, __dir__ = _package_exports(globals(), {
+    "agentgeo.llm.base": (
+        "ChatMessage", "ChatModel", "ChatRequest", "ChatResponse", "ModelConfigError",
+        "ModelInvocationError", "ResponseFormat", "TokenPricing",
+    ),
+    "agentgeo.llm.factory": ("ModelRouter", "ProviderProfile", "build_model", "build_router"),
+    "agentgeo.llm.openai_compatible": ("OpenAICompatibleModel",),
+    "agentgeo.llm.compat": ("LLMCallRecorder", "PlatformChatLLM"),
+    "agentgeo.llm.budget_ledger": (
+        "BudgetLedger", "BudgetLedgerConflict", "BudgetLedgerCorrupt", "BudgetLedgerError",
+        "LedgerBudgetSnapshot", "LedgerModelCallReservation",
+    ),
+    "agentgeo.llm.usage_tracker": (
+        "BudgetExceeded", "BudgetSnapshot", "BudgetTracker", "ModelCallReservation",
+    ),
+})

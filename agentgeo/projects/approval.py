@@ -163,6 +163,7 @@ class ApprovalService:
 
     def __init__(self, *, allowed_approvers: frozenset[str] | None = None):
         self._allowed_approvers = allowed_approvers
+        self._facts: dict[str, tuple[Fact, ...]] = {}
         self._reviews: dict[str, ReviewRecord] = {}
         self._by_version_hash: dict[str, str] = {}
 
@@ -172,6 +173,21 @@ class ApprovalService:
         if value.tzinfo is None:
             raise ValueError("时间必须包含时区信息")
         return value
+
+    @staticmethod
+    def _validate_facts(change: ChangeSet, facts: Sequence[Fact], at: datetime) -> None:
+        by_id = {fact.fact_id: fact for fact in facts}
+        if len(by_id) != len(facts):
+            raise ApprovalError("事实 ID 重复")
+        for fact_id in change.fact_ids:
+            fact = by_id.get(fact_id)
+            if fact is None or fact.entity_id != change.entity_id:
+                raise ApprovalError(f"缺失或跨实体事实 {fact_id}")
+            if fact.review_status != "approved" or fact.visibility != "public":
+                raise ApprovalError(f"事实未批准公开 {fact_id}")
+            if ((fact.effective_from and at.date() < fact.effective_from)
+                    or (fact.effective_to and at.date() > fact.effective_to)):
+                raise ApprovalError(f"事实不在有效期内 {fact_id}")
 
     def _validate_patch_binding(
         self,
@@ -194,6 +210,8 @@ class ApprovalService:
             raise ApprovalError("change_set 的前版本内容摘要不一致")
         if change_set.to_content_sha256 != sha256_text(patch.to_content):
             raise ApprovalError("change_set 的后版本内容摘要不一致")
+        if change_set.fact_ids != patch.fact_ids:
+            raise ApprovalError("变更单与补丁引用的事实不一致")
         known = {fact.fact_id for fact in facts}
         unknown = set(change_set.fact_ids) - known
         if unknown:
@@ -214,6 +232,7 @@ class ApprovalService:
         if not submitted_by.strip():
             raise ValueError("submitted_by 不能为空")
         facts_hash = self._validate_patch_binding(change_set, facts, patch)
+        self._validate_facts(change_set, facts, self._now(now))
         review_id = "review-" + sha256_text(
             _canonical(
                 {
@@ -225,6 +244,7 @@ class ApprovalService:
         )[:16]
         if review_id in self._reviews:
             return review_id
+        self._facts[review_id] = tuple(facts)
         self._reviews[review_id] = ReviewRecord(
             review_id=review_id,
             change_set=change_set,
@@ -264,6 +284,7 @@ class ApprovalService:
             and approver not in self._allowed_approvers
         ):
             raise ApprovalPermissionError(f"审批人无权限：{approver}")
+        self._validate_facts(record.change_set, self._facts[review_id], self._now(now))
         version_hash = version_hash_for(
             entity_id=record.change_set.entity_id,
             facts_sha=record.facts_sha256,
@@ -294,6 +315,8 @@ class ApprovalService:
             raise ReviewStateError(
                 f"审核单 {review_id} 状态为 {record.status.value}，不能退回"
             )
+        if self._allowed_approvers is not None and actor not in self._allowed_approvers:
+            raise ApprovalPermissionError("无审核退回权限")
         if not reason.strip():
             raise ValueError("退回原因不能为空")
         self._reviews[review_id] = record.model_copy(
@@ -306,16 +329,21 @@ class ApprovalService:
         )
 
     def is_version_approved(self, version_hash: str) -> bool:
-        return version_hash in self._by_version_hash
+        try:
+            self.assert_version_approved(version_hash)
+        except ApprovalError:
+            return False
+        return True
 
     def review_for_version(self, version_hash: str) -> ReviewRecord | None:
         review_id = self._by_version_hash.get(version_hash)
         return self._reviews.get(review_id) if review_id else None
 
-    def assert_version_approved(self, version_hash: str) -> ReviewRecord:
+    def assert_version_approved(self, version_hash: str, *, now: datetime | None = None) -> ReviewRecord:
         record = self.review_for_version(version_hash)
         if record is None:
             raise VersionNotApprovedError(
                 f"版本哈希没有已批准审核单：{version_hash[:16]}..."
             )
+        self._validate_facts(record.change_set, self._facts[record.review_id], self._now(now))
         return record
